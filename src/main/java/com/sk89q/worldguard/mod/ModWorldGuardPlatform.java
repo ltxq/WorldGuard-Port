@@ -89,6 +89,8 @@ public class ModWorldGuardPlatform implements WorldGuardPlatform {
     public void unload() {
         this.regionContainer.unload();
         this.configurationManager.unload();
+        // After unload() has saved the regions, stop the region I/O timer thread.
+        this.regionContainer.shutdown();
     }
 
     @Override

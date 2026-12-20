@@ -82,4 +82,15 @@ public class ModRegionContainer extends RegionContainer {
         }
         super.unload();
     }
+
+    /**
+     * Stops the "WorldGuard Region I/O" timer thread (same as BukkitRegionContainer#shutdown).
+     * It is not a daemon thread, so without this the server process never exits after /stop.
+     */
+    public void shutdown() {
+        if (this.container == null) {
+            return;
+        }
+        this.container.shutdown();
+    }
 }
