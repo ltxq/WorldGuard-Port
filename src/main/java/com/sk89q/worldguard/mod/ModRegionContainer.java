@@ -10,6 +10,23 @@ import java.util.List;
 import java.util.Set;
 
 public class ModRegionContainer extends RegionContainer {
+
+    /** Same interval as Bukkit WorldGuard (BukkitRegionContainer.CACHE_INVALIDATION_INTERVAL). */
+    private static final int CACHE_INVALIDATION_INTERVAL = 2;
+    private int ticksSinceInvalidation = 0;
+
+    /**
+     * Called once per server tick. The query cache keeps the region set it found for every
+     * location it is asked about; without clearing it, flag and member changes (and region
+     * reloads) are ignored at places that were checked before, and the cache grows forever.
+     */
+    public void tick() {
+        if (++ticksSinceInvalidation >= CACHE_INVALIDATION_INTERVAL) {
+            ticksSinceInvalidation = 0;
+            cache.invalidateAll();
+        }
+    }
+
     @Override
     protected RegionManager load(World world) {
         if (this.container == null) {

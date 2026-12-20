@@ -1,5 +1,8 @@
 package com.sk89q.worldguard.fabric;
 
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.resources.ResourceLocation;
 import com.sk89q.worldedit.extension.platform.Actor;
 import com.sk89q.worldedit.fabric.FabricAdapter;
 import com.sk89q.worldguard.LocalPlayer;
@@ -14,6 +17,9 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 public class FabricWorldGuardMod implements ModInitializer {
+    private static final ResourceLocation AFTER_WORLDEDIT = new ResourceLocation("worldguard", "after_worldedit");
+    private static final ResourceLocation BEFORE_WORLDEDIT = new ResourceLocation("worldguard", "before_worldedit");
+
     private static final Logger LOGGER = LogManager.getLogger("WorldGuard-Fabric");
 
     @Override
@@ -52,11 +58,29 @@ public class FabricWorldGuardMod implements ModInitializer {
         // On 1.20.1 the WorldEdit mod only exposes its world list once the server has started
         // (its server lifecycle becomes valid on SERVER_STARTED), so region data can't be loaded
         // any earlier than this.
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> WorldGuard.getInstance().setup());
+        // Listener order inside one event phase follows mod load order, so with some mod sets
+        // WorldGuard ran before WorldEdit and crashed the server with "Currently invalid".
+        // Separate phases make WorldGuard start after, and stop before, everything else.
+        ServerLifecycleEvents.SERVER_STARTED.addPhaseOrdering(Event.DEFAULT_PHASE, AFTER_WORLDEDIT);
+        ServerLifecycleEvents.SERVER_STARTED.register(AFTER_WORLDEDIT, server -> WorldGuard.getInstance().setup());
 
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+        // Dev check: -Dworldguard.mixinAudit=true loads every mixin target now so a broken
+        // injection shows up at startup instead of the first time that class is used.
+        if (Boolean.getBoolean("worldguard.mixinAudit")) {
+            ServerLifecycleEvents.SERVER_STARTED.register(server -> org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit());
+        }
+
+        ServerLifecycleEvents.SERVER_STOPPING.addPhaseOrdering(BEFORE_WORLDEDIT, Event.DEFAULT_PHASE);
+        ServerLifecycleEvents.SERVER_STOPPING.register(BEFORE_WORLDEDIT, server -> {
             WorldGuard.getInstance().disable();
             WorldGuardModCommon.setServer(null);
+        });
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (WorldGuard.getInstance().getPlatform() != null
+                && WorldGuard.getInstance().getPlatform().getRegionContainer() instanceof com.sk89q.worldguard.mod.ModRegionContainer container) {
+                container.tick();
+            }
         });
 
         // Registrar comandos en Brigadier (el árbol de comandos es común a Fabric/NeoForge)
