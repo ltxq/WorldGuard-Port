@@ -51,6 +51,11 @@ dependencies {
     implementation "com.sk89q.worldguard.worldguard-libs:core:${project.worldguard_core_version}"
     include "com.sk89q.worldguard.worldguard-libs:core:${project.worldguard_core_version}"
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    // worldguard-core needs Flyway at runtime (YamlConfigurationManager references it while
+    // loading config). Without it the real server crashes on startup with NoClassDefFoundError;
+    // the dev run did not show this because Loom puts transitive deps on its classpath.
+    implementation "org.flywaydb:flyway-core:3.0"
+    include "org.flywaydb:flyway-core:3.0"
     implementation "org.yaml:snakeyaml:2.0"
     include "org.yaml:snakeyaml:2.0"
 }

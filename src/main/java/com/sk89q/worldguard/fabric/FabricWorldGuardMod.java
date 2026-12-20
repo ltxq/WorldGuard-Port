@@ -83,10 +83,32 @@ public class FabricWorldGuardMod implements ModInitializer {
             }
         });
 
+        // WorldEdit 7.2.15 keeps a static, non-daemon java.util.Timer in FutureProgressListener
+        // that starts the first time an async command (for example /rg addmember) shows a
+        // progress message, and nothing ever cancels it: a dedicated server then hangs after
+        // /stop. Cancel it once the dedicated server has fully stopped (the JVM is about to
+        // exit anyway). Not on the client, where the same JVM can open another world later.
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.SERVER) {
+            ServerLifecycleEvents.SERVER_STOPPED.register(server -> cancelWorldEditProgressTimer());
+        }
+
         // Registrar comandos en Brigadier (el árbol de comandos es común a Fabric/NeoForge)
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             WorldGuardModCommon.registerAllCommands(dispatcher));
 
         LOGGER.info("WorldGuard for Fabric initialized.");
+    }
+
+    private static void cancelWorldEditProgressTimer() {
+        try {
+            java.lang.reflect.Field field = Class.forName("com.sk89q.worldedit.command.util.FutureProgressListener")
+                .getDeclaredField("timer");
+            field.setAccessible(true);
+            if (field.get(null) instanceof java.util.Timer timer) {
+                timer.cancel();
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOGGER.debug("Could not stop WorldEdit's progress timer", e);
+        }
     }
 }
