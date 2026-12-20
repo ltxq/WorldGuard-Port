@@ -179,6 +179,16 @@ public class WorldGuardModCommon {
                 source.sendFailure(Component.literal("§c" + e.getUsage()));
             }
             return 0;
+        } catch (com.sk89q.minecraft.util.commands.WrappedCommandException e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            LOGGER.error("Error executing command: " + commandName + " " + argsString, cause);
+            source.sendFailure(Component.literal(WorldGuardLang.get(source.getPlayer(), "command.exec_error", cause.getMessage())));
+            return 0;
+        } catch (com.sk89q.minecraft.util.commands.CommandException e) {
+            // A normal user mistake ("region not found", "select an area first"...): tell the
+            // sender, without logging a stack trace at ERROR level each time.
+            source.sendFailure(Component.literal("\u00a7c" + e.getMessage()));
+            return 0;
         } catch (Throwable t) {
             LOGGER.error("Error executing command: " + commandName + " " + argsString, t);
             source.sendFailure(Component.literal(WorldGuardLang.get(source.getPlayer(), "command.exec_error", t.getMessage())));

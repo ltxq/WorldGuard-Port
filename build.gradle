@@ -34,6 +34,9 @@ dependencies {
     // WorldEdit for Fabric 1.20.1 (bundles worldedit-core)
     modImplementation "maven.modrinth:worldedit:${project.worldedit_version}"
 
+    // Dev only (not shipped): Carpet fake players for testing protection in runServer
+    modLocalRuntime "maven.modrinth:carpet:1.4.112"
+
     // WorldGuard core and its libs are shaded into the mod jar
     def exclusions = {
         exclude group: 'com.sk89q.worldedit', module: 'worldedit-core'
@@ -64,5 +67,14 @@ processResources {
                "id": project.mod_id,
                "name": project.mod_name,
                "description": project.mod_description
+    }
+}
+
+loom {
+    runs {
+        server {
+            vmArg "-Dworldguard.mixinAudit=true"
+            vmArg "-Dmixin.debug.verbose=false"
+        }
     }
 }
