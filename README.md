@@ -108,6 +108,6 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 
 ## License
 
-- `worldguard-core` เป็นของ EngineHub ภายใต้ LGPL-3.0
-- โค้ดส่วนพอร์ตเป็นของ Le_Espii: หน้า CurseForge ระบุ GPL-3.0, `fabric.mod.json` ของต้นฉบับระบุ LGPL-3.0 และรีโปต้นฉบับไม่มีไฟล์ LICENSE
-- รีโปนี้ไม่ได้เพิ่มเงื่อนไขใหม่ ถ้าจะแจกจ่ายต่อ ควรติดต่อผู้พอร์ตต้นฉบับก่อน
+- รีโปนี้เผยแพร่ภายใต้ **GPL-3.0** (ดู [LICENSE](LICENSE)) ตรงกับที่หน้า CurseForge ของ WorldGuard (Ported) ระบุ
+- `worldguard-core` เป็นของ EngineHub ภายใต้ LGPL-3.0 และ WorldEdit เป็นของ EngineHub
+- ลิขสิทธิ์ของโค้ดส่วนพอร์ตเป็นของ Le_Espii (Espii) ส่วนที่แก้ในรีโปนี้อยู่ใน commit history
