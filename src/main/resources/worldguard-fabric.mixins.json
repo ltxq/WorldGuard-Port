@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.sk89q.worldguard.fabric.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "FireBlockMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

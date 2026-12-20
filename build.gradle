@@ -1,0 +1,68 @@
+plugins {
+    id 'fabric-loom' version '1.7-SNAPSHOT'
+}
+
+version = project.mod_version
+group = project.mod_group_id
+base { archivesName = 'worldguard-fabric' }
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(17) }
+    withSourcesJar()
+}
+
+repositories {
+    mavenCentral()
+    maven { url = "https://maven.enginehub.org/repo/" }
+    maven { url = "https://maven.parchmentmc.org" }
+    maven {
+        url = "https://api.modrinth.com/maven"
+        content { includeGroup "maven.modrinth" }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.layered() {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-${project.parchment_mc_version}:${project.parchment_version}@zip")
+    }
+
+    modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // WorldEdit for Fabric 1.20.1 (bundles worldedit-core)
+    modImplementation "maven.modrinth:worldedit:${project.worldedit_version}"
+
+    // WorldGuard core and its libs are shaded into the mod jar
+    def exclusions = {
+        exclude group: 'com.sk89q.worldedit', module: 'worldedit-core'
+        exclude group: 'com.google.guava', module: 'guava'
+        exclude group: 'com.google.code.gson', module: 'gson'
+        exclude group: 'it.unimi.dsi', module: 'fastutil'
+        exclude group: 'org.apache.logging.log4j', module: 'log4j-api'
+        exclude group: 'org.apache.logging.log4j', module: 'log4j-bom'
+    }
+    implementation("com.sk89q.worldguard:worldguard-core:${project.worldguard_core_version}", exclusions)
+    include("com.sk89q.worldguard:worldguard-core:${project.worldguard_core_version}", exclusions)
+    implementation "com.sk89q.worldguard.worldguard-libs:core:${project.worldguard_core_version}"
+    include "com.sk89q.worldguard.worldguard-libs:core:${project.worldguard_core_version}"
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    implementation "org.yaml:snakeyaml:2.0"
+    include "org.yaml:snakeyaml:2.0"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+processResources {
+    inputs.property "version", project.mod_version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.mod_version,
+               "id": project.mod_id,
+               "name": project.mod_name,
+               "description": project.mod_description
+    }
+}
