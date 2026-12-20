@@ -1,0 +1,32 @@
+{
+  "required": true,
+  "package": "com.sk89q.worldguard.mod.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "ServerPlayerGameModeMixin",
+    "ExplosionMixin",
+    "PistonBaseBlockMixin",
+    "FlowingFluidMixin",
+    "EntityMixin",
+    "PlayerMixin",
+    "ItemEntityMixin",
+    "ServerPlayerMixin",
+    "ServerLevelMixin",
+    "BiomeMixin",
+    "RandomTickBlocksMixin",
+    "FoodDataMixin",
+    "FarmBlockMixin",
+    "EndermanMixin",
+    "EndermanLeaveBlockGoalMixin",
+    "SnowGolemMixin",
+    "RavagerMixin",
+    "CommandsMixin",
+    "LivingEntityEffectMixin",
+    "HopperBlockEntityMixin",
+    "ServerGamePacketListenerImplMixin",
+    "FrostWalkerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
