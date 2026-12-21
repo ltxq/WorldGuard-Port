@@ -64,6 +64,26 @@ public final class FlagSuggestions {
         return out.toArray(new String[0]);
     }
 
+    /** -w or -g when the last word is that option's value being typed, or null. */
+    public static String optionBeingTyped(String[] words) {
+        if (words.length < 2) {
+            return null;
+        }
+        String previous = words[words.length - 2];
+        return previous.equals("-w") || previous.equals("-g") ? previous : null;
+    }
+
+    /** Region groups accepted by -g that start with prefix. */
+    public static List<String> groups(String prefix) {
+        List<String> out = new ArrayList<>();
+        for (String group : new String[]{"all", "members", "owners", "nonmembers", "nonowners"}) {
+            if (group.startsWith(prefix)) {
+                out.add(group);
+            }
+        }
+        return out;
+    }
+
     /** The value after option (such as -w) when it is complete, or null. */
     public static String optionValue(String[] words, String option) {
         for (int i = 0; i + 1 < words.length - 1; i++) {

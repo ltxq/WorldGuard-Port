@@ -99,6 +99,13 @@ public class CommonWorldGuardEvents {
         return getQuery().queryState(weLoc(level, pos), (LocalPlayer) null, flag) == StateFlag.State.DENY;
     }
 
+    /** Whether flag is deny for player where they stand, with them as subject (so -g groups apply). */
+    public static boolean isDeniedFor(ServerPlayer player, StateFlag flag) {
+        if (WorldGuardModCommon.getAdapter() == null || player.level().isClientSide()) return false;
+        return getQuery().queryState(weLoc(player.level(), player.blockPosition()),
+            WorldGuardModCommon.getAdapter().adaptPlayer(player), flag) == StateFlag.State.DENY;
+    }
+
     private static com.sk89q.worldedit.util.Location weLoc(Level level, BlockPos pos) {
         World world = WorldGuardModCommon.getAdapter().adaptWorld(level);
         return new com.sk89q.worldedit.util.Location(world, com.sk89q.worldedit.math.BlockVector3.at(pos.getX(), pos.getY(), pos.getZ()).toVector3());
@@ -140,9 +147,6 @@ public class CommonWorldGuardEvents {
         Level level = target.level();
         if (level.isClientSide()) return true;
 
-        RegionQuery query = getQuery();
-        com.sk89q.worldedit.util.Location targetLoc = weLoc(level, target.blockPosition());
-
         Entity attacker = source.getEntity();
         ServerPlayer playerAttacker = null;
         LocalPlayer localAttacker = null;
@@ -155,8 +159,16 @@ public class CommonWorldGuardEvents {
             localAttacker = WorldGuardModCommon.getAdapter().adaptPlayer(playerAttacker);
         }
 
+        boolean firework = source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.FireworkRocketEntity;
+        // Mob-vs-mob and environment damage to non-players needs no region work.
+        if (!(target instanceof ServerPlayer) && playerAttacker == null && !firework) {
+            return true;
+        }
+        RegionQuery query = getQuery();
+        com.sk89q.worldedit.util.Location targetLoc = weLoc(level, target.blockPosition());
+
         // firework-damage: fireworks do not hurt anything where the flag is deny.
-        if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.FireworkRocketEntity
+        if (firework
                 && query.queryState(targetLoc, null, Flags.FIREWORK_DAMAGE) == StateFlag.State.DENY) {
             return false;
         }

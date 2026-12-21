@@ -282,6 +282,20 @@ public class WorldGuardModCommon {
         // -w <world>, -g <group>, -e and -h would shift the positions of region, flag and value.
         String worldOption = null;
         if (commandName.equalsIgnoreCase("region")) {
+            String typing = FlagSuggestions.optionBeingTyped(words);
+            if (typing != null) {
+                String prefix = words[words.length - 1].toLowerCase();
+                if (typing.equals("-g")) {
+                    return FlagSuggestions.groups(prefix);
+                }
+                for (com.sk89q.worldedit.world.World world : com.sk89q.worldedit.WorldEdit.getInstance()
+                        .getPlatformManager().queryCapability(com.sk89q.worldedit.extension.platform.Capability.GAME_HOOKS).getWorlds()) {
+                    if (world.getName().toLowerCase().startsWith(prefix)) {
+                        suggestions.add(world.getName());
+                    }
+                }
+                return suggestions;
+            }
             worldOption = FlagSuggestions.optionValue(words, "-w");
             words = FlagSuggestions.positionalArgs(words);
         }
