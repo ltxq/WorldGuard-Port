@@ -50,7 +50,7 @@
 | `use-dripleaf` | BUILD (ผู้เล่นที่ยืนบนใบ) | `BigDripleafBlockMixin` (`entityInside`) |
 | `enderpearl` | STATE ที่จุดออกและจุดตก | `ThrownEnderpearlMixin` |
 | `chorus-fruit-teleport` | STATE ที่จุดออกและจุดปลายทาง | `ChorusFruitItemMixin` |
-| `potion-splash` | STATE ที่จุดที่ขวดแตก (เฉพาะผู้เล่นปา) | `ThrownPotionMixin` |
+| `potion-splash` | BUILD ที่จุดที่ขวดแตก (เฉพาะผู้เล่นปา; คนนอกปาไม่ได้จนกว่าจะตั้ง `allow`) | `ThrownPotionMixin` |
 | `send-chat` | STATE ที่ผู้ส่ง | Fabric `ServerMessageEvents.ALLOW_CHAT_MESSAGE` |
 | `receive-chat` | STATE ที่ผู้รับ (ยกเว้นผู้ส่งเอง) | `PlayerListMixin` |
 | `sculk-growth` | **ยังไม่รองรับ** — การลามของ sculk ใน 1.20.1 อยู่หลายจุดใน `SculkSpreader` | — |

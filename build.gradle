@@ -90,6 +90,11 @@ loom {
     }
 }
 
+// Only the two language jars go to build/libs; the plain mod jar (both languages, no
+// worldguard-build.properties) would otherwise sit next to them and run in English.
+remapJar { destinationDirectory = layout.buildDirectory.dir('devlibs') }
+remapSourcesJar { destinationDirectory = layout.buildDirectory.dir('devlibs/sources') }
+
 // One jar per language. Both are the remapped mod jar (nested libraries included) with only
 // that language's files and a worldguard-build.properties naming the language.
 def buildLanguages = [

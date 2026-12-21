@@ -90,14 +90,16 @@ public abstract class ExplosionMixin {
         if (exploder == null) {
             return false;
         }
-        String className = exploder.getClass().getName();
-        if (className.contains("Creeper")) {
+        // instanceof, not class names: released jars run with intermediary names.
+        if (exploder instanceof net.minecraft.world.entity.monster.Creeper) {
             return wcfg.blockCreeperBlockDamage;
-        } else if (className.contains("Wither")) {
+        } else if (exploder instanceof net.minecraft.world.entity.boss.wither.WitherBoss
+                || exploder instanceof net.minecraft.world.entity.projectile.WitherSkull) {
             return wcfg.blockWitherBlockDamage;
-        } else if (className.contains("Fireball")) {
+        } else if (exploder instanceof net.minecraft.world.entity.projectile.Fireball) {
             return wcfg.blockFireballBlockDamage;
-        } else if (className.contains("Tnt") || className.contains("TNT")) {
+        } else if (exploder instanceof net.minecraft.world.entity.item.PrimedTnt
+                || exploder instanceof net.minecraft.world.entity.vehicle.MinecartTNT) {
             return wcfg.blockTNTBlockDamage;
         }
         return false;
@@ -108,14 +110,15 @@ public abstract class ExplosionMixin {
         if (exploder == null) {
             return Flags.OTHER_EXPLOSION;
         }
-        String className = exploder.getClass().getName();
-        if (className.contains("Creeper")) {
+        if (exploder instanceof net.minecraft.world.entity.monster.Creeper) {
             return Flags.CREEPER_EXPLOSION;
-        } else if (className.contains("Wither")) {
+        } else if (exploder instanceof net.minecraft.world.entity.boss.wither.WitherBoss
+                || exploder instanceof net.minecraft.world.entity.projectile.WitherSkull) {
             return Flags.WITHER_DAMAGE;
-        } else if (className.contains("Fireball")) {
+        } else if (exploder instanceof net.minecraft.world.entity.projectile.LargeFireball) {
             return Flags.GHAST_FIREBALL;
-        } else if (className.contains("Tnt") || className.contains("TNT")) {
+        } else if (exploder instanceof net.minecraft.world.entity.item.PrimedTnt
+                || exploder instanceof net.minecraft.world.entity.vehicle.MinecartTNT) {
             return Flags.TNT;
         }
         return Flags.OTHER_EXPLOSION;
