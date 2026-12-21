@@ -3,6 +3,9 @@ package com.sk89q.worldguard.mod;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.WorldGuard;
+import com.sk89q.worldguard.mod.flag.EntityKind;
+import com.sk89q.worldguard.mod.flag.FlagGate;
+import com.sk89q.worldguard.mod.flag.ProtectedAction;
 import com.sk89q.worldguard.protection.ApplicableRegionSet;
 import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.flags.StateFlag;
@@ -88,6 +91,12 @@ public class CommonWorldGuardEvents {
         String custom = getQuery().queryValue(loc, localPlayer, Flags.DENY_MESSAGE);
         String msg = custom != null ? custom.replace("%what%", what) : WorldGuardLang.get(player, "deny.default", what);
         player.sendSystemMessage(Component.literal(msg));
+    }
+
+    /** Whether flag is explicitly deny at pos, with no player involved. */
+    public static boolean isDenied(Level level, BlockPos pos, StateFlag flag) {
+        if (WorldGuardModCommon.getAdapter() == null || level.isClientSide()) return false;
+        return getQuery().queryState(weLoc(level, pos), (LocalPlayer) null, flag) == StateFlag.State.DENY;
     }
 
     private static com.sk89q.worldedit.util.Location weLoc(Level level, BlockPos pos) {
@@ -218,49 +227,30 @@ public class CommonWorldGuardEvents {
             }
         }
 
-        // 2. Ataque de jugadores a entidades protegidas (chequeos de tipo "build permission":
-        // aquí el bypass de región sí exime, igual que en el original).
-        if (localAttacker != null) {
-            if (WorldGuard.getInstance().getPlatform().getSessionManager().hasBypass(localAttacker, localAttacker.getWorld())) {
-                return true;
-            }
-
-            // Vehículos
-            if (target instanceof net.minecraft.world.entity.vehicle.Minecart || target instanceof net.minecraft.world.entity.vehicle.Boat) {
-                if (query.queryState(targetLoc, localAttacker, Flags.DESTROY_VEHICLE) == com.sk89q.worldguard.protection.flags.StateFlag.State.DENY) {
-                    tellDenyMessage(playerAttacker, targetLoc, localAttacker, "vehicle_destroy");
-                    return false;
-                }
-            }
-            // Cuadros e Item Frames
-            else if (target instanceof Painting) {
-                if (query.queryState(targetLoc, localAttacker, Flags.ENTITY_PAINTING_DESTROY) == com.sk89q.worldguard.protection.flags.StateFlag.State.DENY) {
-                    tellDenyMessage(playerAttacker, targetLoc, localAttacker, "painting_destroy");
-                    return false;
-                }
-            }
-            else if (target instanceof ItemFrame) {
-                if (query.queryState(targetLoc, localAttacker, Flags.ENTITY_ITEM_FRAME_DESTROY) == com.sk89q.worldguard.protection.flags.StateFlag.State.DENY) {
-                    tellDenyMessage(playerAttacker, targetLoc, localAttacker, "itemframe_destroy");
-                    return false;
-                }
-            }
-            // Animales
-            else if (target instanceof Animal || target instanceof net.minecraft.world.entity.animal.AbstractGolem || target instanceof net.minecraft.world.entity.npc.Npc) {
-                if (query.queryState(targetLoc, localAttacker, Flags.DAMAGE_ANIMALS) == com.sk89q.worldguard.protection.flags.StateFlag.State.DENY) {
-                    tellDenyMessage(playerAttacker, targetLoc, localAttacker, "damage_animals");
-                    return false;
-                }
-            }
-            // Bloquear ataques generales
-            else {
-                if (query.queryState(targetLoc, localAttacker, Flags.INTERACT) == com.sk89q.worldguard.protection.flags.StateFlag.State.DENY) {
-                    return false;
-                }
+        // 2. Players hitting protected entities (bypass handled by FlagGate). Hostile and
+        // ambient mobs are never protected, like on Bukkit.
+        if (playerAttacker != null && !(target instanceof Player)) {
+            ProtectedAction action = EntityKind.damageAction(entityKind(target));
+            if (action != null && !FlagGate.check(playerAttacker, level, target.blockPosition(), action)) {
+                return false;
             }
         }
 
         return true;
+    }
+
+    static EntityKind entityKind(Entity target) {
+        if (target instanceof net.minecraft.world.entity.monster.Enemy) return EntityKind.HOSTILE;
+        if (target instanceof net.minecraft.world.entity.ambient.AmbientCreature) return EntityKind.AMBIENT;
+        if (target instanceof net.minecraft.world.entity.vehicle.Minecart
+            || target instanceof net.minecraft.world.entity.vehicle.Boat) return EntityKind.VEHICLE;
+        if (target instanceof Painting) return EntityKind.PAINTING;
+        if (target instanceof ItemFrame) return EntityKind.ITEM_FRAME;
+        if (target instanceof Animal
+            || target instanceof net.minecraft.world.entity.animal.AbstractGolem
+            || target instanceof net.minecraft.world.entity.npc.Npc
+            || target instanceof net.minecraft.world.entity.animal.WaterAnimal) return EntityKind.ANIMAL;
+        return EntityKind.OTHER;
     }
 
     // --- INTERACCIONES CON ENTIDADES ---
@@ -270,42 +260,18 @@ public class CommonWorldGuardEvents {
         if (level.isClientSide()) return InteractionResult.PASS;
 
         ServerPlayer serverPlayer = (ServerPlayer) player;
-        LocalPlayer localPlayer = WorldGuardModCommon.getAdapter().adaptPlayer(serverPlayer);
-
-        if (WorldGuard.getInstance().getPlatform().getSessionManager().hasBypass(localPlayer, localPlayer.getWorld())) {
-            return InteractionResult.PASS;
-        }
-
-        RegionQuery query = getQuery();
-        com.sk89q.worldedit.util.Location targetLoc = weLoc(level, target.blockPosition());
-
         boolean isRideable = target instanceof net.minecraft.world.entity.vehicle.Minecart
                 || target instanceof net.minecraft.world.entity.vehicle.Boat
                 || target instanceof net.minecraft.world.entity.Saddleable;
-
+        ProtectedAction action;
         if (isRideable) {
-            boolean canRide = query.queryState(targetLoc, localPlayer, Flags.RIDE) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY
-                    && query.queryState(targetLoc, localPlayer, Flags.INTERACT) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
-            if (!canRide) {
-                tellDenyMessage(serverPlayer, targetLoc, localPlayer, "ride");
-                return InteractionResult.FAIL;
-            }
-        } else if (target instanceof net.minecraft.world.entity.decoration.ItemFrame frame && !frame.getItem().isEmpty()) {
-            // Rotar el ítem que ya contiene un marco de ítem usa un flag específico
-            // (Flags.ITEM_FRAME_ROTATE), no solo INTERACT genérico (hallazgo M3).
-            boolean canRotate = query.queryState(targetLoc, localPlayer, Flags.INTERACT) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY
-                    && query.queryState(targetLoc, localPlayer, Flags.ITEM_FRAME_ROTATE) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
-            if (!canRotate) {
-                return InteractionResult.FAIL;
-            }
+            action = ProtectedAction.RIDE;
+        } else if (target instanceof ItemFrame frame && !frame.getItem().isEmpty()) {
+            action = ProtectedAction.ROTATE_ITEM_FRAME;
         } else {
-            boolean canInteract = query.queryState(targetLoc, localPlayer, Flags.INTERACT) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
-            if (!canInteract) {
-                return InteractionResult.FAIL;
-            }
+            action = ProtectedAction.INTERACT_ENTITY;
         }
-
-        return InteractionResult.PASS;
+        return FlagGate.check(serverPlayer, level, target.blockPosition(), action) ? InteractionResult.PASS : InteractionResult.FAIL;
     }
 
     // --- RECOGIDA Y LANZAMIENTO DE ÍTEMS ---
@@ -325,19 +291,7 @@ public class CommonWorldGuardEvents {
             return false;
         }
 
-        if (WorldGuard.getInstance().getPlatform().getSessionManager().hasBypass(localPlayer, localPlayer.getWorld())) {
-            return true;
-        }
-
-        RegionQuery query = getQuery();
-        com.sk89q.worldedit.util.Location loc = weLoc(level, pos);
-
-        boolean canDrop = query.queryState(loc, localPlayer, Flags.ITEM_DROP) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
-        if (!canDrop) {
-            tellDenyMessage(serverPlayer, loc, localPlayer, "item_drop");
-            return false;
-        }
-        return true;
+        return FlagGate.check(serverPlayer, level, pos, ProtectedAction.ITEM_DROP);
     }
 
     public static boolean canPickupItem(ItemEntity itemEntity, Player player) {
@@ -353,14 +307,7 @@ public class CommonWorldGuardEvents {
             return false;
         }
 
-        if (WorldGuard.getInstance().getPlatform().getSessionManager().hasBypass(localPlayer, localPlayer.getWorld())) {
-            return true;
-        }
-
-        RegionQuery query = getQuery();
-        com.sk89q.worldedit.util.Location loc = weLoc(level, pos);
-
-        return query.queryState(loc, localPlayer, Flags.ITEM_PICKUP) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
+        return FlagGate.check(serverPlayer, level, pos, ProtectedAction.ITEM_PICKUP);
     }
 
     // --- SPAWNEO DE MOBS Y RAYOS ---

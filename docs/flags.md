@@ -21,3 +21,18 @@
 | จุดไฟ | BUILD | `block-place`, `lighter` | `useItemOn` | ใช่ |
 | วางเรือ/รถราง | BUILD | `vehicle-place` | `useItemOn` | ใช่ |
 | วาง armor stand/กรอบ/ภาพ/end crystal | BUILD | (ไม่มี) | `useItemOn` | ใช่ |
+| ทำร้ายสัตว์/golem/ชาวบ้าน/สัตว์น้ำ | BUILD | `damage-animals` | `CommonWorldGuardEvents#canDamage` | ใช่ |
+| ทุบเรือ/รถราง | BUILD | `vehicle-destroy` | `canDamage` | ใช่ |
+| ทุบภาพ/กรอบไอเท็ม | BUILD | (ไม่มี) | `canDamage` | ใช่ — `entity-painting-destroy`/`entity-item-frame-destroy` มีค่าเริ่มต้น allow และเป็นของสิ่งที่ไม่ใช่ผู้เล่น |
+| ตี entity อื่นที่ไม่ใช่มอนสเตอร์ (armor stand ฯลฯ) | BUILD | `interact` | `canDamage` | ใกล้เคียง |
+| ตีมอนสเตอร์/ค้างคาว | ไม่ป้องกัน | — | `canDamage` | ใช่ |
+| ขี่ม้า/เรือ/รถราง | BUILD | `ride`, `interact` | `onInteractEntity` | ใช่ |
+| หมุนของในกรอบ | BUILD | `interact`, `item-frame-rotation` | `onInteractEntity` | ใช่ |
+| คลิก entity อื่น | BUILD | `interact` | `onInteractEntity` | ใช่ |
+| ทิ้งของ | STATE | `item-drop` | `canDropItem` | ใช่ |
+| เก็บของ | STATE | `item-pickup` | `canPickupItem` | ใช่ |
+| ระเบิดที่ผู้เล่นเป็นต้นเหตุ | BUILD | `tnt`/`creeper-explosion`/`ghast-fireball`/`wither-damage`/`other-explosion` | `ExplosionMixin` | ใช่ |
+| piston | BUILD ในนามของ region ที่ piston อยู่ + `pistons` deny หยุดทั้งหมด | — | `PistonBaseBlockMixin` | ใช่ (ข้ามเขตไม่ได้) |
+| pvp | STATE (ห้ามเมื่อ `deny` ที่ตัวผู้ตีหรือผู้โดน) | `pvp` | `canDamage` | ตั้งใจคงไว้ |
+| ลงจากพาหนะ | STATE | `ride`, `interact` | `EntityMixin` | ส่วนเสริมของม็อด |
+| hopper ดูดของ | STATE | `chest-access` | `HopperBlockEntityMixin` | ส่วนเสริมของม็อด (Bukkit ไม่มี) |

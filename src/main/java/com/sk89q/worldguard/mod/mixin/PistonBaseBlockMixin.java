@@ -1,5 +1,8 @@
 package com.sk89q.worldguard.mod.mixin;
 
+import com.sk89q.worldguard.mod.flag.FlagGate;
+import com.sk89q.worldguard.mod.flag.ProtectedAction;
+
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.regions.RegionContainer;
@@ -30,44 +33,25 @@ public abstract class PistonBaseBlockMixin {
             return; // Si el movimiento no es válido según las reglas del pistón, no hacemos nada
         }
 
+        // Cross-border protection like Bukkit: the piston acts as a member of the regions it
+        // stands in, so it may move blocks inside those regions (and in the wilderness) but
+        // not into, out of or inside a region it is not part of. pistons deny stops all pistons.
         com.sk89q.worldedit.world.World world = WorldGuardModCommon.getAdapter().adaptWorld(level);
-        RegionContainer container = WorldGuard.getInstance().getPlatform().getRegionContainer();
-        RegionQuery query = container.createQuery();
+        com.sk89q.worldedit.util.Location pistonLoc = new com.sk89q.worldedit.util.Location(
+            world, com.sk89q.worldedit.math.BlockVector3.at(pos.getX(), pos.getY(), pos.getZ()).toVector3());
+        com.sk89q.worldguard.protection.association.RegionAssociable piston =
+            new com.sk89q.worldguard.protection.association.RegionOverlapAssociation(
+                WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery().getApplicableRegions(pistonLoc).getRegions());
 
-        // 1. Verificar los bloques a empujar (toPush) y sus destinos futuros (toPush + direction)
-        List<BlockPos> toPush = resolver.getToPush();
-        for (BlockPos pushPos : toPush) {
-            BlockPos targetPos = pushPos.relative(direction);
-            
-            com.sk89q.worldedit.util.Location wePushLoc = new com.sk89q.worldedit.util.Location(
-                world, 
-                com.sk89q.worldedit.math.BlockVector3.at(pushPos.getX(), pushPos.getY(), pushPos.getZ()).toVector3()
-            );
-            com.sk89q.worldedit.util.Location weTargetLoc = new com.sk89q.worldedit.util.Location(
-                world, 
-                com.sk89q.worldedit.math.BlockVector3.at(targetPos.getX(), targetPos.getY(), targetPos.getZ()).toVector3()
-            );
-
-            // Si el flag de pistones está denegado en el origen o el destino, se cancela
-            boolean allowedPush = query.queryState(wePushLoc, null, Flags.PISTONS) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
-            boolean allowedTarget = query.queryState(weTargetLoc, null, Flags.PISTONS) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
-
-            if (!allowedPush || !allowedTarget) {
-                cir.setReturnValue(false);
-                return;
-            }
+        List<BlockPos> checked = new java.util.ArrayList<>();
+        for (BlockPos pushPos : resolver.getToPush()) {
+            checked.add(pushPos);
+            checked.add(pushPos.relative(direction));
         }
-
-        // 2. Verificar los bloques a destruir por el pistón (toDestroy)
-        List<BlockPos> toDestroy = resolver.getToDestroy();
-        for (BlockPos destroyPos : toDestroy) {
-            com.sk89q.worldedit.util.Location weDestroyLoc = new com.sk89q.worldedit.util.Location(
-                world, 
-                com.sk89q.worldedit.math.BlockVector3.at(destroyPos.getX(), destroyPos.getY(), destroyPos.getZ()).toVector3()
-            );
-
-            boolean allowedDestroy = query.queryState(weDestroyLoc, null, Flags.PISTONS) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
-            if (!allowedDestroy) {
+        checked.addAll(resolver.getToDestroy());
+        for (BlockPos checkPos : checked) {
+            if (com.sk89q.worldguard.mod.CommonWorldGuardEvents.isDenied(level, checkPos, com.sk89q.worldguard.protection.flags.Flags.PISTONS)
+                || !FlagGate.check(null, level, checkPos, piston, ProtectedAction.PISTON_MOVE)) {
                 cir.setReturnValue(false);
                 return;
             }
