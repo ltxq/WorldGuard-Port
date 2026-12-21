@@ -93,6 +93,11 @@ public class FabricWorldGuardMod implements ModInitializer {
         }
 
         // Registrar comandos en Brigadier (el árbol de comandos es común a Fabric/NeoForge)
+        // send-chat: a player standing where the flag is deny cannot chat.
+        net.fabricmc.fabric.api.message.v1.ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) ->
+            com.sk89q.worldguard.mod.flag.FlagGate.check(sender, sender.level(), sender.blockPosition(),
+                com.sk89q.worldguard.mod.flag.ProtectedAction.SEND_CHAT));
+
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             WorldGuardModCommon.registerAllCommands(dispatcher));
 

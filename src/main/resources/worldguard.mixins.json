@@ -24,7 +24,16 @@
     "LivingEntityEffectMixin",
     "HopperBlockEntityMixin",
     "ServerGamePacketListenerImplMixin",
-    "FrostWalkerMixin"
+    "FrostWalkerMixin",
+    "EnderDragonMixin",
+    "LavaFluidMixin",
+    "CoralBlocksMixin",
+    "FrostedIceBlockMixin",
+    "BigDripleafBlockMixin",
+    "ThrownEnderpearlMixin",
+    "ThrownPotionMixin",
+    "ChorusFruitItemMixin",
+    "PlayerListMixin"
   ],
   "injectors": {
     "defaultRequire": 1
