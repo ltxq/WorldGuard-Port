@@ -26,6 +26,7 @@ public abstract class ExplosionMixin {
     @Shadow @Final private it.unimi.dsi.fastutil.objects.ObjectArrayList<BlockPos> toBlow;
 
     @Shadow @Nullable public abstract net.minecraft.world.entity.LivingEntity getIndirectSourceEntity();
+    @Shadow @Nullable public abstract net.minecraft.world.entity.Entity getDirectSourceEntity();
 
     @Inject(method = "finalizeExplosion", at = @At("HEAD"))
     private void onFinalizeExplosion(boolean spawnParticles, CallbackInfo ci) {
@@ -41,13 +42,16 @@ public abstract class ExplosionMixin {
             }
 
             final com.sk89q.worldguard.LocalPlayer finalPlayer = localPlayer;
-            StateFlag explosionFlag = worldguard$getExplosionFlag(indirectSource);
+            // The flag depends on what exploded (primed TNT, creeper...), not on who caused it:
+            // for player-lit TNT the indirect source is the player.
+            net.minecraft.world.entity.Entity directSource = getDirectSourceEntity();
+            StateFlag explosionFlag = worldguard$getExplosionFlag(directSource);
 
             // Interruptores duros de config.yml para el daño a bloques por tipo de explosión
             // (independientes de las regiones): antes de C2 no tenían ningún efecto.
             com.sk89q.worldguard.config.WorldConfiguration wcfg = WorldGuard.getInstance().getPlatform()
                 .getGlobalStateManager().get(world);
-            if (worldguard$isBlockDamageToggledOff(wcfg, indirectSource)) {
+            if (worldguard$isBlockDamageToggledOff(wcfg, directSource)) {
                 this.toBlow.clear();
                 return;
             }
@@ -64,8 +68,8 @@ public abstract class ExplosionMixin {
                     // Si no hay regiones, la explosión está permitida por defecto
                     canExplode = true;
                 } else if (finalPlayer != null) {
-                    // Player-caused: membership-aware like RegionQuery#testBuild (members allowed unless the flag is deny)
-                    canExplode = com.sk89q.worldguard.mod.flag.FlagRules.testBuild(query.getApplicableRegions(weLoc), finalPlayer, explosionFlag);
+                    // Player-caused: needs build permission (see FlagRules#testPlayerExplosion)
+                    canExplode = com.sk89q.worldguard.mod.flag.FlagRules.testPlayerExplosion(query.getApplicableRegions(weLoc), finalPlayer, explosionFlag);
                 } else {
                     // Si no hay jugador causante, sólo el flag de explosión (evitamos Flags.BUILD y testState para evitar NullPointerException)
                     canExplode = query.queryState(weLoc, null, explosionFlag) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;

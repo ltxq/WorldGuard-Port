@@ -33,7 +33,8 @@
     "ThrownEnderpearlMixin",
     "ThrownPotionMixin",
     "ChorusFruitItemMixin",
-    "PlayerListMixin"
+    "PlayerListMixin",
+    "EntityHurtMixin"
   ],
   "injectors": {
     "defaultRequire": 1
