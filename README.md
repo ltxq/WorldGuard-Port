@@ -112,11 +112,12 @@ The main world is called `world` in commands, for example `/rg flag -w world __g
 
 Not tested: Thai messages on a real client, placing blocks, flags other than `block-break` / `pvp`.
 
-**1.6.0:** the flag rules pass the unit tests (`.\gradlew.bat test`), and every new mixin target was checked against Minecraft 1.20.1, but this release **has not been run on a server**. If the server crashes at startup, the log names the mixin that failed; please open an issue.
+**1.6.1:** the released Thai jar was run on a plain Fabric 1.20.1 server and every protection was checked in game: break, place, chests, doors, buckets, armor stands, animals, item frames, pvp, item-drop, explosions (including from outside a region and `__global__` flags), pistons, hoppers, trampling, adding/removing members, and saving flags on `/stop`. See `docs/release-notes/v1.20.1-1.6.1.md` for the full list.
 
 ## Notes
 
-- OPs always bypass protection (as with WorldGuard on Bukkit). Use `/rg bypass` to test as a normal player.
+- OPs always bypass protection (as with WorldGuard on Bukkit, set by `op-permissions: true` in `config/worldguard/config.yml`). Use `/rg bypass` to test as a normal player.
+- Differences from Bukkit: `item-drop deny` keeps the item in the inventory, getting off a mount is only checked for a player sneaking off a tamed mount, and hoppers are checked against region borders (Bukkit has no hopper check).
 - With `block-break deny` on a region, **members cannot break either**. To keep only non-members out, add members and leave this flag unset.
 - At startup you will see the warning `Failed to initialize SQLite profile cache`. It does not affect protection (player names are kept in memory only).
 

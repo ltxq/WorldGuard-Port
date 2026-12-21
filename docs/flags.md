@@ -29,13 +29,16 @@
 | ขี่ม้า/เรือ/รถราง | BUILD | `ride`, `interact` | `onInteractEntity` | ใช่ |
 | หมุนของในกรอบ | BUILD | `interact`, `item-frame-rotation` | `onInteractEntity` | ใช่ |
 | คลิก entity อื่น | BUILD | `interact` | `onInteractEntity` | ใช่ |
-| ทิ้งของ | STATE | `item-drop` | `canDropItem` | ใช่ |
+| ทิ้งของ | STATE | `item-drop` | `PlayerMixin` | ต่างเล็กน้อย: ถูกห้ามแล้วของกลับเข้ากระเป๋า |
 | เก็บของ | STATE | `item-pickup` | `canPickupItem` | ใช่ |
-| ระเบิดที่ผู้เล่นเป็นต้นเหตุ | BUILD | `tnt`/`creeper-explosion`/`ghast-fireball`/`wither-damage`/`other-explosion` | `ExplosionMixin` | ใช่ |
+| ระเบิด (ทุกแบบ) | BUILD (ระเบิดที่ไม่มีผู้เล่นนับเป็นสมาชิกของ region ที่มันระเบิด; ข้ามเขตไม่ได้; flag บน `__global__` มีผล) | `tnt`/`creeper-explosion`/`ghast-fireball`/`wither-damage`/`other-explosion` | `ExplosionMixin` | ใช่ |
 | piston | BUILD ในนามของ region ที่ piston อยู่ + `pistons` deny หยุดทั้งหมด | — | `PistonBaseBlockMixin` | ใช่ (ข้ามเขตไม่ได้) |
 | pvp | STATE (ห้ามเมื่อ `deny` ที่ตัวผู้ตีหรือผู้โดน) | `pvp` | `canDamage` | ตั้งใจคงไว้ |
-| ลงจากพาหนะ | STATE | `ride`, `interact` | `EntityMixin` | ส่วนเสริมของม็อด |
-| hopper ดูดของ | STATE | `chest-access` | `HopperBlockEntityMixin` | ส่วนเสริมของม็อด (Bukkit ไม่มี) |
+| ลงจากพาหนะ | BUILD (เฉพาะกด shift ลงจากสัตว์ที่เชื่องแล้ว) | `ride`, `interact` | `EntityMixin` | ส่วนเสริมของม็อด |
+| hopper ดูดของ | BUILD ในนามของ region ที่ hopper อยู่ (ข้ามเขตไม่ได้) + `chest-access` deny หยุดทั้งหมด | `chest-access` | `HopperBlockEntityMixin` | ส่วนเสริมของม็อด (Bukkit ไม่มี) |
+| ถังน้ำ/ลาวา, เรือ, ใบบัว | BUILD | `block-place`, `block-break`, `vehicle-place` | `ServerPlayerGameModeMixin` | ใช่ |
+| ชุดเกราะบน armor stand | BUILD | `interact` | `ArmorStandMixin` | ใช่ |
+| เหยียบไร่ | BUILD (ผู้เล่น) | `trample-blocks` | `canTrampleCrops` | ใช่ |
 
 ## Flag ที่เพิ่มใน 1.6.0
 
