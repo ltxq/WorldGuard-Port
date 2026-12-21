@@ -29,7 +29,7 @@ Most of the code here (Minecraft glue, mixins, commands, language system) is Esp
 
 | | ต้นฉบับ (Espii) | รีโปนี้ |
 |---|---|---|
-| เวอร์ชันม็อด | `1.21.1-1.5.0` | **`1.20.1-1.5.0`** |
+| เวอร์ชันม็อด | `1.21.1-1.5.0` | **`1.20.1-1.6.0`** |
 | Minecraft | 1.21.1 | **1.20.1** |
 | Loader | Fabric + NeoForge | **Fabric เท่านั้น** (Loader ≥ 0.15.11, ทดสอบกับ 0.20.1) |
 | Fabric API | 0.102.0+1.21.1 | **0.92.2+1.20.1** |
@@ -41,7 +41,7 @@ Most of the code here (Minecraft glue, mixins, commands, language system) is Esp
 
 ใส่ 3 ไฟล์นี้ในโฟลเดอร์ `mods/` ของเซิร์ฟเวอร์:
 
-1. `worldguard-fabric-1.20.1-1.5.0.jar` (จากรีโปนี้)
+1. ม็อดนี้ **เลือก 1 ไฟล์**: `WorldGuard-Port-TH.jar` (ข้อความภาษาไทย) หรือ `WorldGuard-Port-ENG.jar` (ภาษาอังกฤษ) จากหน้า Releases
 2. `worldedit-mod-7.2.15.jar`
 3. Fabric API สำหรับ 1.20.1
 
@@ -67,10 +67,23 @@ Most of the code here (Minecraft glue, mixins, commands, language system) is Esp
 - **เซิร์ฟ crash ตามลำดับโหลดม็อด** ("Currently invalid"): WorldGuard เริ่มก่อน WorldEdit พร้อม ตอนนี้ใช้ event phase ให้ WorldGuard เริ่มหลังและหยุดก่อน WorldEdit เสมอ
 - **log รก**: ความผิดพลาดปกติของผู้ใช้ (เช่น "ไม่พบ region") ไม่ถูกบันทึกเป็น ERROR พร้อม stack trace อีกแล้ว
 
-### ภาษาไทย
-- เพิ่ม `lang/th_th.json` ผู้เล่นที่ตั้งเกมเป็นภาษาไทยจะเห็นข้อความของม็อดเป็นไทย
-- ภาษาที่ไม่รองรับใช้ภาษาอังกฤษแทน (ต้นฉบับใช้ภาษาสเปน)
-- ข้อความจาก `worldguard-core` เอง (คำสั่ง `/rg ...`) ยังเป็นภาษาอังกฤษ
+### ภาษา (1.6.0)
+- build ออกมา 2 ไฟล์: `WorldGuard-Port-TH.jar` แสดงไทยกับผู้เล่นทุกคน, `WorldGuard-Port-ENG.jar` แสดงอังกฤษกับทุกคน ไม่ขึ้นกับภาษาที่ตั้งในเกม
+- เหลือแค่ไทยกับอังกฤษ (ตัดภาษาสเปน/โปรตุเกสของต้นฉบับออก)
+- รุ่น TH แปลข้อความที่ใช้บ่อยของ `worldguard-core` (ผลคำสั่ง `/rg` เช่น สร้าง/เพิ่มสมาชิก/region info) ข้อความที่ยังไม่อยู่ในตาราง `lang/core_th_th.json` เป็นอังกฤษตามเดิม และข้อความของ core ที่ขึ้นในคอนโซลยังเป็นอังกฤษ
+
+### Flag (1.6.0)
+- การเช็ค flag ทำตาม WorldGuard 7.0.9 บน Bukkit: เปิดหีบ, ใช้ประตู/ปุ่ม, นอนเตียง, ขี่, ตีสัตว์, ทุบภาพ/กรอบ ฯลฯ **คนนอกทำไม่ได้โดยปริยาย** สมาชิกทำได้ ตั้ง flag เป็น `allow` เพื่อเปิดให้คนนอก หรือ `deny` เพื่อห้ามทุกคน
+- `block-break allow` / `block-place allow` ให้คนนอกทุบ/วางได้จริงแล้ว
+- piston นอกเขตดัน/ดึงบล็อกเข้าออกเขตคนอื่นไม่ได้
+- เพิ่ม flag ที่เคยไม่มีผล: `exp-drops`, `firework-damage`, `enderdragon-block-damage`, `lava-fire`, `coral-fade`, `frosted-ice-melt`, `use-dripleaf`, `enderpearl`, `chorus-fruit-teleport`, `potion-splash`, `send-chat`, `receive-chat`
+- tab-complete ค่าของ flag ถูกต้องขึ้น (`weather-lock` ใช้ `thunder_storm`, `time-lock` เป็นตัวเลข tick, ใช้กับ `-w <world>` ได้)
+- ตารางว่า flag ไหนเช็คที่ไหนด้วยกฎอะไร: [docs/flags.md](docs/flags.md)
+
+### Debug flag
+- `/wg flagdebug on|off` (สิทธิ์ `worldguard.flagdebug`) หรือเปิดตั้งแต่เริ่มด้วย `-Dworldguard.flagDebug=true`
+- ทุกการตัดสินจะ log แบบ `[FlagDebug] Steve USE_CONTAINER @ world 1,64,-2 regions=[home] build=DENY flag=none -> DENY (build-deny)`
+- ตอนพัฒนา `-Dworldguard.lang=th_th` เลือกภาษาให้ `runServer` และ `-Dworldguard.logUntranslated=true` log ข้อความ core ที่ยังไม่ได้แปล
 
 ### สำหรับนักพัฒนา
 - `-Dworldguard.mixinAudit=true` บังคับโหลดทุก mixin ตอนเซิร์ฟเปิด (เปิดไว้ใน `runServer`)
@@ -104,7 +117,14 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 .\gradlew.bat build
 ```
 
-ไฟล์ออกที่ `build/libs/worldguard-fabric-1.20.1-1.5.0.jar`
+ไฟล์ออกที่ `build/libs/WorldGuard-Port-TH.jar` และ `build/libs/WorldGuard-Port-ENG.jar` (`.\gradlew.bat test` รัน unit test)
+
+ออก release: push tag แล้ว GitHub Actions จะ build และแนบทั้ง 2 ไฟล์ให้
+
+```powershell
+git tag v1.20.1-1.6.0
+git push origin v1.20.1-1.6.0
+```
 
 ## License
 
