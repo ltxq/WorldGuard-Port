@@ -178,9 +178,9 @@ public class WorldGuardModCommon {
             source.sendFailure(Component.literal(WorldGuardLang.get(source.getPlayer(), "command.no_permission")));
             return 0;
         } catch (com.sk89q.minecraft.util.commands.CommandUsageException e) {
-            source.sendFailure(Component.literal("§c" + e.getMessage()));
+            source.sendFailure(Component.literal("§c" + CoreMessageTranslator.forBuild().translate(e.getMessage())));
             if (e.getUsage() != null) {
-                source.sendFailure(Component.literal("§c" + e.getUsage()));
+                source.sendFailure(Component.literal("§c" + CoreMessageTranslator.forBuild().translate(e.getUsage())));
             }
             return 0;
         } catch (com.sk89q.minecraft.util.commands.WrappedCommandException e) {
@@ -191,7 +191,7 @@ public class WorldGuardModCommon {
         } catch (com.sk89q.minecraft.util.commands.CommandException e) {
             // A normal user mistake ("region not found", "select an area first"...): tell the
             // sender, without logging a stack trace at ERROR level each time.
-            source.sendFailure(Component.literal("\u00a7c" + e.getMessage()));
+            source.sendFailure(Component.literal("\u00a7c" + CoreMessageTranslator.forBuild().translate(e.getMessage())));
             return 0;
         } catch (Throwable t) {
             LOGGER.error("Error executing command: " + commandName + " " + argsString, t);
@@ -279,6 +279,13 @@ public class WorldGuardModCommon {
             words = argsString.split(" ");
         }
 
+        // -w <world>, -g <group>, -e and -h would shift the positions of region, flag and value.
+        String worldOption = null;
+        if (commandName.equalsIgnoreCase("region")) {
+            worldOption = FlagSuggestions.optionValue(words, "-w");
+            words = FlagSuggestions.positionalArgs(words);
+        }
+
         int wordCount = words.length;
         String lastWord = words[wordCount - 1].toLowerCase();
 
@@ -318,7 +325,7 @@ public class WorldGuardModCommon {
                     subcmd.equals("select")) {
 
                     if (mcPlayer != null) {
-                        com.sk89q.worldedit.world.World world = WorldGuardModCommon.getAdapter().adaptWorld(mcPlayer.level());
+                        com.sk89q.worldedit.world.World world = suggestionWorld(mcPlayer, worldOption);
                         com.sk89q.worldguard.protection.managers.RegionManager manager =
                             WorldGuard.getInstance().getPlatform().getRegionContainer().get(world);
                         if (manager != null) {
@@ -351,7 +358,7 @@ public class WorldGuardModCommon {
                     }
                 } else if (subcmd.equals("setparent")) {
                     if (mcPlayer != null) {
-                        com.sk89q.worldedit.world.World world = WorldGuardModCommon.getAdapter().adaptWorld(mcPlayer.level());
+                        com.sk89q.worldedit.world.World world = suggestionWorld(mcPlayer, worldOption);
                         com.sk89q.worldguard.protection.managers.RegionManager manager =
                             WorldGuard.getInstance().getPlatform().getRegionContainer().get(world);
                         if (manager != null) {
@@ -407,42 +414,32 @@ public class WorldGuardModCommon {
      * descubrible (booleanos, modo de juego, clima, "#here" para ubicaciones) que deben
      * autocompletarse igual — no solo los StateFlag.
      */
+    /** Values to suggest for "/region flag <region> <flag> <TAB>" (see FlagSuggestions). */
     private static void addFlagValueSuggestions(List<String> suggestions, com.sk89q.worldguard.protection.flags.Flag<?> flag, String lastWord) {
         if (flag == null) return;
-
-        if (flag instanceof com.sk89q.worldguard.protection.flags.StateFlag) {
-            addIfStartsWith(suggestions, lastWord, "allow", "deny", "none");
-        } else if (flag instanceof com.sk89q.worldguard.protection.flags.BooleanFlag) {
-            addIfStartsWith(suggestions, lastWord, "true", "false");
-        } else if (flag == com.sk89q.worldguard.protection.flags.Flags.GAME_MODE) {
-            addIfStartsWith(suggestions, lastWord, "survival", "creative", "adventure", "spectator");
-        } else if (flag == com.sk89q.worldguard.protection.flags.Flags.WEATHER_LOCK) {
-            addIfStartsWith(suggestions, lastWord, "clear", "rain", "thunder");
-        } else if (flag == com.sk89q.worldguard.protection.flags.Flags.TELE_LOC
-                || flag == com.sk89q.worldguard.protection.flags.Flags.SPAWN_LOC) {
-            addIfStartsWith(suggestions, lastWord, "#here");
-        } else if (flag == com.sk89q.worldguard.protection.flags.Flags.TIME_LOCK) {
-            addIfStartsWith(suggestions, lastWord, "day", "night", "noon", "midnight");
-        } else if (flag == com.sk89q.worldguard.protection.flags.Flags.DENY_SPAWN) {
+        if (flag == com.sk89q.worldguard.protection.flags.Flags.DENY_SPAWN) {
             for (net.minecraft.resources.ResourceLocation key : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.keySet()) {
                 String id = key.toString();
                 if (id.startsWith(lastWord)) {
                     suggestions.add(id);
                 }
             }
+            return;
         }
-        // Flags de texto libre (mensajes, TIME_LOCK con ticks numéricos, comandos permitidos/
-        // bloqueados, IntegerFlag/DoubleFlag numéricos) no tienen un conjunto de valores fijo
-        // que sugerir; forzar una sugerencia ahí sería inventar un valor, así que se dejan sin
-        // completar a propósito.
+        suggestions.addAll(FlagSuggestions.values(flag, lastWord));
     }
 
-    private static void addIfStartsWith(List<String> suggestions, String lastWord, String... options) {
-        for (String option : options) {
-            if (option.startsWith(lastWord)) {
-                suggestions.add(option);
+    /** The world named by -w, or the player's own world. */
+    private static com.sk89q.worldedit.world.World suggestionWorld(net.minecraft.server.level.ServerPlayer player, String worldOption) {
+        if (worldOption != null) {
+            for (com.sk89q.worldedit.world.World world : com.sk89q.worldedit.WorldEdit.getInstance()
+                    .getPlatformManager().queryCapability(com.sk89q.worldedit.extension.platform.Capability.GAME_HOOKS).getWorlds()) {
+                if (world.getName().equalsIgnoreCase(worldOption)) {
+                    return world;
+                }
             }
         }
+        return WorldGuardModCommon.getAdapter().adaptWorld(player.level());
     }
 
     private static boolean isPlayerTargetingCommand(String commandName) {

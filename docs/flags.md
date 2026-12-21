@@ -36,3 +36,25 @@
 | pvp | STATE (ห้ามเมื่อ `deny` ที่ตัวผู้ตีหรือผู้โดน) | `pvp` | `canDamage` | ตั้งใจคงไว้ |
 | ลงจากพาหนะ | STATE | `ride`, `interact` | `EntityMixin` | ส่วนเสริมของม็อด |
 | hopper ดูดของ | STATE | `chest-access` | `HopperBlockEntityMixin` | ส่วนเสริมของม็อด (Bukkit ไม่มี) |
+
+## Flag ที่เพิ่มใน 1.6.0
+
+| flag | กฎ | hook |
+|---|---|---|
+| `exp-drops` | STATE (ไม่มีผู้เล่น) | `CommonWorldGuardEvents#canSpawnEntity` |
+| `firework-damage` | STATE ที่ตัวผู้โดน | `canDamage` |
+| `enderdragon-block-damage` | STATE ต่อบล็อก | `EnderDragonMixin` (`checkWalls`) |
+| `lava-fire` | STATE ที่จุดที่จะติดไฟ | `LavaFluidMixin` (`randomTick`) |
+| `coral-fade` | STATE | `CoralBlocksMixin` (`tick` ของปะการัง 4 แบบ) |
+| `frosted-ice-melt` | STATE | `FrostedIceBlockMixin` (`slightlyMelt`) |
+| `use-dripleaf` | BUILD (ผู้เล่นที่ยืนบนใบ) | `BigDripleafBlockMixin` (`entityInside`) |
+| `enderpearl` | STATE ที่จุดออกและจุดตก | `ThrownEnderpearlMixin` |
+| `chorus-fruit-teleport` | STATE ที่จุดออกและจุดปลายทาง | `ChorusFruitItemMixin` |
+| `potion-splash` | STATE ที่จุดที่ขวดแตก (เฉพาะผู้เล่นปา) | `ThrownPotionMixin` |
+| `send-chat` | STATE ที่ผู้ส่ง | Fabric `ServerMessageEvents.ALLOW_CHAT_MESSAGE` |
+| `receive-chat` | STATE ที่ผู้รับ (ยกเว้นผู้ส่งเอง) | `PlayerListMixin` |
+| `sculk-growth` | **ยังไม่รองรับ** — การลามของ sculk ใน 1.20.1 อยู่หลายจุดใน `SculkSpreader` | — |
+
+หมายเหตุ: ตู้เพลง (jukebox) และชั้นหนังสือแกะสลักมี inventory ใน 1.20.1 จึงใช้กฎ `chest-access`
+ระเบิดที่ผู้เล่นเป็นต้นเหตุ: ต้องมีสิทธิ์ build และ flag ของชนิดระเบิด (`tnt`, `creeper-explosion` …) ต้องไม่ใช่ `deny`; `tnt` ตั้ง `allow` เพื่อให้คนนอกระเบิดได้
+ยังไม่ครอบคลุม (มีมาก่อนแล้ว): ตัก/เทถังที่ไปทาง `Item#use`, คลิก armor stand (`interactAt`), เตียง/anchor ระเบิด
