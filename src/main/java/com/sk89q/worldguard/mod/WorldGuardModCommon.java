@@ -163,6 +163,10 @@ public class WorldGuardModCommon {
 
         String[] args = parseArguments(argsString);
 
+        if (commandName.equalsIgnoreCase("worldguard") && args.length > 0 && args[0].equalsIgnoreCase("flagdebug")) {
+            return handleFlagDebug(source, actor, args);
+        }
+
         if (commandName.equalsIgnoreCase("worldguard") && (args.length == 0 || args[0].equalsIgnoreCase("version") || args[0].equalsIgnoreCase("credits"))) {
             source.sendSuccess(() -> Component.literal(WorldGuardLang.get(source.getPlayer(), "credits.block")), false);
         }
@@ -194,6 +198,22 @@ public class WorldGuardModCommon {
             source.sendFailure(Component.literal(WorldGuardLang.get(source.getPlayer(), "command.exec_error", t.getMessage())));
             return 0;
         }
+    }
+
+    /** /wg flagdebug on|off: turn the flag decision log on or off (permission worldguard.flagdebug). */
+    private static int handleFlagDebug(CommandSourceStack source, Actor actor, String[] args) {
+        if (!actor.hasPermission("worldguard.flagdebug")) {
+            source.sendFailure(Component.literal(WorldGuardLang.get(source.getPlayer(), "command.no_permission")));
+            return 0;
+        }
+        if (args.length == 2 && (args[1].equalsIgnoreCase("on") || args[1].equalsIgnoreCase("off"))) {
+            boolean on = args[1].equalsIgnoreCase("on");
+            com.sk89q.worldguard.mod.flag.FlagDebug.setEnabled(on);
+            source.sendSuccess(() -> Component.literal(WorldGuardLang.get(source.getPlayer(), on ? "flagdebug.on" : "flagdebug.off")), true);
+            return 1;
+        }
+        source.sendFailure(Component.literal(WorldGuardLang.get(source.getPlayer(), "flagdebug.usage")));
+        return 0;
     }
 
     /**
@@ -269,7 +289,7 @@ public class WorldGuardModCommon {
 
         if (commandName.equalsIgnoreCase("worldguard")) {
             if (wordCount == 1) {
-                String[] subcommands = {"version", "reload", "report", "profile", "flushstates", "credits", "stopprofile"};
+                String[] subcommands = {"version", "reload", "report", "profile", "flushstates", "credits", "stopprofile", "flagdebug"};
                 for (String sub : subcommands) {
                     if (sub.startsWith(lastWord)) {
                         suggestions.add(sub);
