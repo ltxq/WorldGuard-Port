@@ -151,4 +151,24 @@ class FlagRulesTest {
         assertFalse(FlagRules.testBuild(inHome, stranger, Flags.TNT));
         assertTrue(FlagRules.testBuild(inHome, member, Flags.TNT));
     }
+
+    @Test
+    void playerExplosionWithDefaultAllowFlagStillNeedsMembership() {
+        assertFalse(FlagRules.testPlayerExplosion(inHome, stranger, Flags.OTHER_EXPLOSION));
+        assertFalse(FlagRules.testPlayerExplosion(inHome, stranger, Flags.CREEPER_EXPLOSION));
+        assertTrue(FlagRules.testPlayerExplosion(inHome, member, Flags.OTHER_EXPLOSION));
+    }
+
+    @Test
+    void playerExplosionFlagDenyStopsMember() {
+        home.setFlag(Flags.OTHER_EXPLOSION, State.DENY);
+        assertFalse(FlagRules.testPlayerExplosion(inHome, member, Flags.OTHER_EXPLOSION));
+    }
+
+    @Test
+    void playerTntFollowsBuildRules() {
+        assertFalse(FlagRules.testPlayerExplosion(inHome, stranger, Flags.TNT));
+        home.setFlag(Flags.TNT, State.ALLOW);
+        assertTrue(FlagRules.testPlayerExplosion(inHome, stranger, Flags.TNT));
+    }
 }

@@ -126,10 +126,14 @@ public abstract class ServerPlayerGameModeMixin {
 
         // 1. Using the clicked block. Membership-aware like RegionProtectionListener#onUseBlock
         // on Bukkit: members may, non-members may not unless the specific flag is allow.
-        ProtectedAction useAction = worldguard$useAction(level, pos);
-        if (useAction != null || !isPlacingItem) {
-            ProtectedAction action = useAction != null ? useAction : ProtectedAction.INTERACT_BLOCK;
-            if (!FlagGate.check(player, level, pos, action)) {
+        // Vanilla skips the block's own use action when sneaking with an item in hand.
+        boolean skipsBlockUse = player.isSecondaryUseActive() && !stack.isEmpty();
+        ProtectedAction useAction = skipsBlockUse ? null : worldguard$useAction(level, pos);
+        if (useAction == null && worldguard$changesClickedBlock(stack)) {
+            useAction = ProtectedAction.INTERACT_BLOCK;
+        }
+        if (useAction != null) {
+            if (!FlagGate.check(player, level, pos, useAction)) {
                 cir.setReturnValue(InteractionResult.FAIL);
                 return;
             }
@@ -226,7 +230,6 @@ public abstract class ServerPlayerGameModeMixin {
         }
         if (block instanceof net.minecraft.world.level.block.RepeaterBlock
             || block instanceof net.minecraft.world.level.block.ComparatorBlock
-            || block instanceof net.minecraft.world.level.block.CraftingTableBlock
             || block instanceof net.minecraft.world.level.block.NoteBlock
             || block instanceof net.minecraft.world.level.block.CakeBlock
             || block instanceof net.minecraft.world.level.block.CandleBlock
@@ -243,6 +246,27 @@ public abstract class ServerPlayerGameModeMixin {
             return ProtectedAction.INTERACT_BLOCK;
         }
         return null;
+    }
+
+    /** Items that change the block they are used on (Bukkit fires a block use event for these). */
+    @org.spongepowered.asm.mixin.Unique
+    private static boolean worldguard$changesClickedBlock(ItemStack stack) {
+        net.minecraft.world.item.Item item = stack.getItem();
+        return item instanceof net.minecraft.world.item.BoneMealItem
+            || item instanceof net.minecraft.world.item.HoeItem
+            || item instanceof net.minecraft.world.item.ShovelItem
+            || item instanceof net.minecraft.world.item.AxeItem
+            || item instanceof net.minecraft.world.item.ShearsItem
+            || item instanceof net.minecraft.world.item.SpawnEggItem
+            || item instanceof net.minecraft.world.item.BrushItem
+            || item instanceof net.minecraft.world.item.HoneycombItem
+            || item instanceof net.minecraft.world.item.EnderEyeItem
+            || item instanceof net.minecraft.world.item.RecordItem
+            || item instanceof net.minecraft.world.item.BottleItem
+            || item instanceof net.minecraft.world.item.PotionItem
+            || item instanceof net.minecraft.world.item.DyeItem
+            || item instanceof net.minecraft.world.item.GlowInkSacItem
+            || item instanceof net.minecraft.world.item.InkSacItem;
     }
 
     @org.spongepowered.asm.mixin.Unique

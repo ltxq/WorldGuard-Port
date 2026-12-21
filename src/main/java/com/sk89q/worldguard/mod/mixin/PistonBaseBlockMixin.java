@@ -44,9 +44,11 @@ public abstract class PistonBaseBlockMixin {
                 WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery().getApplicableRegions(pistonLoc).getRegions());
 
         List<BlockPos> checked = new java.util.ArrayList<>();
+        // Blocks move away from the piston when extending and towards it when a sticky piston retracts.
+        net.minecraft.core.Direction move = extend ? direction : direction.getOpposite();
         for (BlockPos pushPos : resolver.getToPush()) {
             checked.add(pushPos);
-            checked.add(pushPos.relative(direction));
+            checked.add(pushPos.relative(move));
         }
         checked.addAll(resolver.getToDestroy());
         for (BlockPos checkPos : checked) {

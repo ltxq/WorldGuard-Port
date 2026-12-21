@@ -55,6 +55,19 @@ public final class FlagRules {
         return buildTest(buildState, set.queryState(subject, flags));
     }
 
+    /**
+     * Whether an explosion caused by a player may break a block. Flags such as other-explosion
+     * and creeper-explosion default to allow (they are meant for non-player causes), so for
+     * them the player needs build permission and the flag must not be deny; flags without an
+     * allow default (tnt) are combined with build like RegionQuery#testBuild.
+     */
+    public static boolean testPlayerExplosion(ApplicableRegionSet set, @Nullable RegionAssociable player, StateFlag flag) {
+        if (flag.getDefault() == State.ALLOW) {
+            return testBuild(set, player) && set.queryState(player, flag) != State.DENY;
+        }
+        return testBuild(set, player, flag);
+    }
+
     private static boolean buildTest(@Nullable State buildState, @Nullable State flagState) {
         return StateFlag.test(StateFlag.combine(StateFlag.denyToNone(buildState), flagState));
     }
