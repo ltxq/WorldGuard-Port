@@ -89,3 +89,35 @@ loom {
         }
     }
 }
+
+// One jar per language. Both are the remapped mod jar (nested libraries included) with only
+// that language's files and a worldguard-build.properties naming the language.
+def buildLanguages = [
+    [task: 'Th', locale: 'th_th', file: 'WorldGuard-Port-TH.jar', exclude: ['lang/en_us.json']],
+    [task: 'Eng', locale: 'en_us', file: 'WorldGuard-Port-ENG.jar', exclude: ['lang/th_th.json', 'lang/core_th_th.json']],
+]
+buildLanguages.each { lang ->
+    def propsDir = layout.buildDirectory.dir("generated/buildlang/${lang.locale}")
+    def generate = tasks.register("generateBuildLang${lang.task}") {
+        inputs.property 'locale', lang.locale
+        outputs.dir propsDir
+        doLast {
+            def f = propsDir.get().file('worldguard-build.properties').asFile
+            f.parentFile.mkdirs()
+            f.text = "language=${lang.locale}\n"
+        }
+    }
+    def jarTask = tasks.register("jar${lang.task}", Zip) {
+        dependsOn remapJar, generate
+        archiveFileName = lang.file
+        destinationDirectory = layout.buildDirectory.dir('libs')
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+        from(zipTree(remapJar.archiveFile)) {
+            exclude lang.exclude
+            exclude 'worldguard-build.properties'
+        }
+        from(propsDir)
+    }
+    tasks.named('build') { dependsOn jarTask }
+}
