@@ -1,115 +1,124 @@
 # WorldGuard-Port (Fabric 1.20.1)
 
-WorldGuard สำหรับเซิร์ฟเวอร์ **Minecraft 1.20.1 / Fabric** ป้องกันพื้นที่ด้วย region และ flag แบบ WorldGuard บน Bukkit
-ทำงานฝั่งเซิร์ฟเวอร์ ผู้เล่นไม่ต้องลงม็อดนี้
+WorldGuard for **Minecraft 1.20.1 servers on Fabric**: protect areas with regions and flags, the same way WorldGuard works on Bukkit.
+It runs on the server only; players do not need to install it.
 
-WorldGuard for **Minecraft 1.20.1 on Fabric**, downported from the 1.21.1 *WorldGuard (Ported)* mod. Server-side only.
-
----
-
-## เครดิต / Credits
-
-งานนี้ต่อยอดจากงานของคนอื่นทั้งหมด:
-
-| ส่วน | เจ้าของ | ลิงก์ |
-|---|---|---|
-| **WorldGuard** (ตัวแกน `worldguard-core`) | EngineHub (sk89q และทีม) | https://github.com/EngineHub/WorldGuard |
-| **WorldEdit** (ต้องลงคู่กัน) | EngineHub | https://github.com/EngineHub/WorldEdit |
-| **WorldGuard (Ported)** สำหรับ Fabric/NeoForge 1.21.1 ซึ่งเป็น**ฐานโค้ดของรีโปนี้** | **Le_Espii (Espii)** | https://www.curseforge.com/minecraft/mc-mods/worldguard-ported · https://github.com/le-espii/wordguard-ported · https://www.patreon.com/cw/Le_Espii |
-
-โค้ดส่วนใหญ่ในรีโปนี้ (ตัวเชื่อมกับ Minecraft, mixin, คำสั่ง, ระบบภาษา) มาจาก WorldGuard (Ported) ของ Espii
-ฐานที่ใช้คือ commit `b3ac217` ("Initial commit") ของ `le-espii/wordguard-ported` เวอร์ชัน `1.21.1-1.5.0`
-รีโปนี้เป็นการ **downport** ไป 1.20.1 พร้อมแก้บั๊กและเพิ่มภาษาไทย ถ้าชอบม็อดนี้ ไปสนับสนุนผู้พอร์ตต้นฉบับได้ที่ลิงก์ข้างบน
-
-Most of the code here (Minecraft glue, mixins, commands, language system) is Espii's *WorldGuard (Ported)*, base commit `b3ac217` of `le-espii/wordguard-ported`, version `1.21.1-1.5.0`. This repository downports it to 1.20.1, fixes bugs and adds Thai.
+It is a downport of the 1.21.1 *WorldGuard (Ported)* mod.
 
 ---
 
-## เวอร์ชัน / Versions
+## Credits
 
-| | ต้นฉบับ (Espii) | รีโปนี้ |
+This work builds entirely on other people's projects:
+
+| Part | Owner | Link |
 |---|---|---|
-| เวอร์ชันม็อด | `1.21.1-1.5.0` | **`1.20.1-1.6.0`** |
+| **WorldGuard** (the `worldguard-core` engine) | EngineHub (sk89q and team) | https://github.com/EngineHub/WorldGuard |
+| **WorldEdit** (required alongside) | EngineHub | https://github.com/EngineHub/WorldEdit |
+| **WorldGuard (Ported)** for Fabric/NeoForge 1.21.1, the **code base of this repository** | **Le_Espii (Espii)** | https://www.curseforge.com/minecraft/mc-mods/worldguard-ported · https://github.com/le-espii/wordguard-ported · https://www.patreon.com/cw/Le_Espii |
+
+Most of the code here (Minecraft glue, mixins, commands, language system) is Espii's *WorldGuard (Ported)*, base commit `b3ac217` ("Initial commit") of `le-espii/wordguard-ported`, version `1.21.1-1.5.0`.
+This repository downports it to 1.20.1, fixes bugs and adds Thai. If you like the mod, please support the original porter through the links above.
+
+---
+
+## Versions
+
+| | Original (Espii) | This repository |
+|---|---|---|
+| Mod version | `1.21.1-1.5.0` | **`1.20.1-1.6.0`** |
 | Minecraft | 1.21.1 | **1.20.1** |
-| Loader | Fabric + NeoForge | **Fabric เท่านั้น** (Loader ≥ 0.15.11, ทดสอบกับ 0.20.1) |
+| Loader | Fabric + NeoForge | **Fabric only** (Loader ≥ 0.15.11, tested with 0.20.1) |
 | Fabric API | 0.102.0+1.21.1 | **0.92.2+1.20.1** |
 | WorldEdit | 7.3.8 | **7.2.15** (`worldedit-mod-7.2.15.jar`) |
-| worldguard-core | 7.0.12 | **7.0.9** (รุ่นที่เข้ากับ WorldEdit 7.2.x) |
+| worldguard-core | 7.0.12 | **7.0.9** (the release that matches WorldEdit 7.2.x) |
 | Java | 21 | **17** |
 
-## ติดตั้ง / Install
+## Install
 
-ใส่ 3 ไฟล์นี้ในโฟลเดอร์ `mods/` ของเซิร์ฟเวอร์:
+Put these 3 files in the server's `mods/` folder:
 
-1. ม็อดนี้ **เลือก 1 ไฟล์**: `WorldGuard-Port-TH.jar` (ข้อความภาษาไทย) หรือ `WorldGuard-Port-ENG.jar` (ภาษาอังกฤษ) จากหน้า Releases
+1. This mod, **pick one file** from the Releases page: `WorldGuard-Port-ENG.jar` (English messages) or `WorldGuard-Port-TH.jar` (Thai messages)
 2. `worldedit-mod-7.2.15.jar`
-3. Fabric API สำหรับ 1.20.1
+3. Fabric API for 1.20.1
 
-ชื่อโลกหลักในคำสั่งคือ `world` เช่น `/rg flag -w world __global__ pvp deny`
-
----
-
-## สิ่งที่ทำ / Changes from the 1.21.1 port
-
-### Downport ไป 1.20.1
-- รวมเป็นโปรเจกต์ Fabric เดียว ตัด NeoForge ออก (ต้นฉบับแยก `common` / `fabric` / `neoforge`)
-- ปรับ dependency ตามตารางข้างบน, Java 17, mixin `compatibilityLevel` เป็น `JAVA_17`
-- ตัดส่วนที่มีแค่ใน 1.21: บล็อกทองแดงรุ่นใหม่ (bulb/door/grate/trapdoor), Crafter, flag `wind-charge-burst`, ค่า config `block-windcharge-explosions` และ `disable-soil-moisture-change`
-- flag `frosted-ice-form` ใช้ `FrostWalkerEnchantment` ของ 1.20.1 แทน `ReplaceDisk` (`FrostWalkerMixin`)
-- ปรับ mixin ของ `Commands.performCommand` ที่ใน 1.20.1 คืนค่า `int`
-- ปรับ API อื่นๆ: `MobEffectInstance.getEffect()`, `Team` แทน `PlayerTeam`, `Vector3.at(...)`
-
-### แก้บั๊ก
-- **เซิร์ฟ crash ตอนเปิด** (`NoClassDefFoundError: org/flywaydb/...`): ไฟล์ม็อดไม่ได้รวม Flyway ที่ `worldguard-core` ต้องใช้ ตอนนี้รวมแล้ว
-- **เซิร์ฟค้างหลัง `/stop`**: thread `WorldGuard Region I/O` ไม่ถูกหยุด (เพิ่ม `ModRegionContainer.shutdown()` แบบเดียวกับ Bukkit) และ timer ของ WorldEdit 7.2.15 (`FutureProgressListener`) ที่ไม่มีใครหยุด (หยุดหลังเซิร์ฟปิดเสร็จ เฉพาะ dedicated server)
-- **การกันพื้นที่ใช้ข้อมูลค้าง**: cache การค้นหา region ไม่เคยถูกล้าง ทำให้เพิ่ม/ลบสมาชิก เปลี่ยน flag หรือโหลด region ใหม่แล้วไม่มีผลกับจุดที่เคยเช็ค และกินแรมไปเรื่อยๆ ตอนนี้ล้างทุก 2 tick เหมือน Bukkit
-- **เซิร์ฟ crash ตามลำดับโหลดม็อด** ("Currently invalid"): WorldGuard เริ่มก่อน WorldEdit พร้อม ตอนนี้ใช้ event phase ให้ WorldGuard เริ่มหลังและหยุดก่อน WorldEdit เสมอ
-- **log รก**: ความผิดพลาดปกติของผู้ใช้ (เช่น "ไม่พบ region") ไม่ถูกบันทึกเป็น ERROR พร้อม stack trace อีกแล้ว
-
-### ภาษา (1.6.0)
-- build ออกมา 2 ไฟล์: `WorldGuard-Port-TH.jar` แสดงไทยกับผู้เล่นทุกคน, `WorldGuard-Port-ENG.jar` แสดงอังกฤษกับทุกคน ไม่ขึ้นกับภาษาที่ตั้งในเกม
-- เหลือแค่ไทยกับอังกฤษ (ตัดภาษาสเปน/โปรตุเกสของต้นฉบับออก)
-- รุ่น TH แปลข้อความที่ใช้บ่อยของ `worldguard-core` (ผลคำสั่ง `/rg` เช่น สร้าง/เพิ่มสมาชิก/region info) ข้อความที่ยังไม่อยู่ในตาราง `lang/core_th_th.json` เป็นอังกฤษตามเดิม และข้อความของ core ที่ขึ้นในคอนโซลยังเป็นอังกฤษ
-
-### Flag (1.6.0)
-- การเช็ค flag ทำตาม WorldGuard 7.0.9 บน Bukkit: เปิดหีบ, ใช้ประตู/ปุ่ม, นอนเตียง, ขี่, ตีสัตว์, ทุบภาพ/กรอบ ฯลฯ **คนนอกทำไม่ได้โดยปริยาย** สมาชิกทำได้ ตั้ง flag เป็น `allow` เพื่อเปิดให้คนนอก หรือ `deny` เพื่อห้ามทุกคน
-- `block-break allow` / `block-place allow` ให้คนนอกทุบ/วางได้จริงแล้ว
-- piston นอกเขตดัน/ดึงบล็อกเข้าออกเขตคนอื่นไม่ได้
-- เพิ่ม flag ที่เคยไม่มีผล: `exp-drops`, `firework-damage`, `enderdragon-block-damage`, `lava-fire`, `coral-fade`, `frosted-ice-melt`, `use-dripleaf`, `enderpearl`, `chorus-fruit-teleport`, `potion-splash`, `send-chat`, `receive-chat`
-- tab-complete ค่าของ flag ถูกต้องขึ้น (`weather-lock` ใช้ `thunder_storm`, `time-lock` เป็นตัวเลข tick, ใช้กับ `-w <world>` ได้)
-- ตารางว่า flag ไหนเช็คที่ไหนด้วยกฎอะไร: [docs/flags.md](docs/flags.md)
-
-### Debug flag
-- `/wg flagdebug on|off` (สิทธิ์ `worldguard.flagdebug`) หรือเปิดตั้งแต่เริ่มด้วย `-Dworldguard.flagDebug=true`
-- ทุกการตัดสินจะ log แบบ `[FlagDebug] Steve USE_CONTAINER @ world 1,64,-2 regions=[home] build=DENY flag=none -> DENY (build-deny)`
-- ตอนพัฒนา `-Dworldguard.lang=th_th` เลือกภาษาให้ `runServer` และ `-Dworldguard.logUntranslated=true` log ข้อความ core ที่ยังไม่ได้แปล
-
-### สำหรับนักพัฒนา
-- `-Dworldguard.mixinAudit=true` บังคับโหลดทุก mixin ตอนเซิร์ฟเปิด (เปิดไว้ใน `runServer`)
-- Carpet อยู่ใน `modLocalRuntime` สำหรับทดสอบด้วยผู้เล่นปลอมเท่านั้น ไม่ได้รวมในไฟล์ม็อด
+The main world is called `world` in commands, for example `/rg flag -w world __global__ pvp deny`.
 
 ---
 
-## ทดสอบแล้ว / Tested
+## Changes from the 1.21.1 port
 
-- เซิร์ฟ Fabric 1.20.1 จริง (Loader 0.20.1, Java 17) กับม็อด 171 ตัวของเซิร์ฟเวอร์จริง: เปิด, ใช้คำสั่ง `rg`, ปิด และ process จบเอง
-- ทดสอบด้วยผู้เล่นปลอม (Carpet) ในพื้นที่ cuboid:
-  - นอกพื้นที่: ทุบได้
-  - ในพื้นที่ คนนอก: ทุบไม่ได้
-  - สมาชิก: ทุบได้
-  - ลบสมาชิกแล้ว: ทุบไม่ได้
-  - `block-break allow` / `deny`: ได้ผลตามที่ตั้ง
-  - OP: ข้ามการป้องกัน (ปิดได้ด้วย `/rg bypass`)
+### Downport to 1.20.1
+- One Fabric project; NeoForge removed (the original was split into `common` / `fabric` / `neoforge`)
+- Dependencies as in the table above, Java 17, mixin `compatibilityLevel` set to `JAVA_17`
+- Removed 1.21-only parts: new copper blocks (bulb/door/grate/trapdoor), the Crafter, the `wind-charge-burst` flag, the config keys `block-windcharge-explosions` and `disable-soil-moisture-change`
+- The `frosted-ice-form` flag uses 1.20.1's `FrostWalkerEnchantment` instead of `ReplaceDisk` (`FrostWalkerMixin`)
+- Adjusted the `Commands.performCommand` mixin, which returns `int` in 1.20.1
+- Other API changes: `MobEffectInstance.getEffect()`, `Team` instead of `PlayerTeam`, `Vector3.at(...)`
 
-ยังไม่ได้ทดสอบ: ข้อความภาษาไทยกับ client จริง, การวางบล็อก, flag อื่นนอกจาก `block-break` / `pvp`
+### Bug fixes (1.5.0)
+- **Server crash on startup** (`NoClassDefFoundError: org/flywaydb/...`): the mod jar did not bundle Flyway, which `worldguard-core` needs. It is bundled now.
+- **Server hang after `/stop`**: the `WorldGuard Region I/O` thread was never stopped (added `ModRegionContainer.shutdown()`, as on Bukkit), and WorldEdit 7.2.15's `FutureProgressListener` timers were never stopped (now stopped after the server has shut down, dedicated server only).
+- **Protection used stale data**: the region query cache was never cleared, so adding/removing members, changing flags or reloading regions had no effect on places already checked, and memory kept growing. It is now cleared every 2 ticks, as on Bukkit.
+- **Crash depending on mod load order** ("Currently invalid"): WorldGuard started before WorldEdit was ready. Event phases now make WorldGuard always start after and stop before WorldEdit.
+- **Noisy logs**: ordinary user mistakes (such as "region not found") are no longer logged as ERROR with a stack trace.
 
-**1.6.0:** กฎ flag ผ่าน unit test (`.\gradlew.bat test`) และชื่อ method ที่ mixin ใหม่ทุกตัวไปเกาะตรวจกับ Minecraft 1.20.1 แล้ว แต่ **ยังไม่ได้เปิดเซิร์ฟทดสอบ** mixin ใหม่และพฤติกรรมในเกมของรุ่นนี้
+### Languages (1.6.0)
+- The build produces 2 files: `WorldGuard-Port-ENG.jar` shows English to every player and `WorldGuard-Port-TH.jar` shows Thai to every player, regardless of the game language each player has set.
+- Only English and Thai remain (the original's Spanish and Portuguese files were removed).
+- The TH build translates the most common `worldguard-core` messages (results of `/rg` such as define, addmember and region info). Messages not yet in `lang/core_th_th.json` stay in English, and core messages printed to the console stay in English.
 
-## ข้อควรรู้ / Notes
+### Flags (1.6.0)
+- Flag checks follow WorldGuard 7.0.9 on Bukkit: opening chests, using doors/buttons, sleeping in beds, riding, hitting animals, breaking paintings/item frames and so on are **denied to non-members by default** and allowed to members. Set a flag to `allow` to open it to everyone, or `deny` to forbid it for everyone.
+- `block-break allow` / `block-place allow` now really let non-members break/place.
+- Pistons outside a region can no longer push or pull blocks into or out of someone else's region.
+- Flags that used to do nothing now work: `exp-drops`, `firework-damage`, `enderdragon-block-damage`, `lava-fire`, `coral-fade`, `frosted-ice-melt`, `use-dripleaf`, `enderpearl`, `chorus-fruit-teleport`, `potion-splash`, `send-chat`, `receive-chat`.
+- Better tab completion for flag values (`weather-lock` uses `thunder_storm`, `time-lock` uses tick numbers, works with `-w <world>` and `-g <group>`).
+- Which flag is checked where, and with which rule: [docs/flags.md](docs/flags.md) (in Thai).
 
-- OP ข้ามการป้องกันได้เสมอ (เหมือน WorldGuard บน Bukkit) ใช้ `/rg bypass` เพื่อทดสอบแบบผู้เล่นทั่วไป
-- ตั้ง `block-break deny` ใน region แล้ว **สมาชิกก็ทุบไม่ได้** ถ้าแค่อยากกันคนนอก ให้เพิ่มสมาชิกโดยไม่ต้องตั้ง flag นี้
-- ตอนเปิดเซิร์ฟจะมีคำเตือน `Failed to initialize SQLite profile cache` ไม่มีผลกับการป้องกัน (แค่จำชื่อผู้เล่นไว้ในแรม)
+### Bug fixes (1.6.0)
+- **Explosion and vehicle flags had no effect in the released jar**: the mod recognised creepers, TNT, withers, fireballs, minecarts and boats by their class names, which are different in a released Fabric jar. `creeper-explosion`, `tnt`, `vehicle-place` and the `block-*-block-damage` options therefore never applied. They now use type checks.
+- **Player-lit TNT could destroy other people's regions**: a player-caused explosion now needs build permission where it breaks blocks.
+- **Damage checks never ran for most entities**: animals, players, paintings, item frames, armor stands, minecarts and boats skipped the protection check (including PvP) because their `hurt` method did not go through the hooked one.
+- **Every right-click on a block counted as an interaction**: only interactive blocks (doors, buttons, signs, berry bushes, redstone wire and so on) and items that change the block (bone meal, hoes, axes, shovels and so on) are checked now. Crouching with an item skips the block's own action, as in vanilla.
+- **Sticky pistons** were checked in the wrong direction when pulling; the piston head cell is now checked too.
+- `potion-splash` now requires membership, like Bukkit, instead of being allowed for everyone by default.
+- `receive-chat` respects the flag's `-g` group.
+- Chorus fruit checks the starting point once and no longer dismounts a player who may not teleport.
+- Less work per tick: big dripleaf is checked only when it would tilt, and mob-vs-mob damage no longer queries regions.
+- The build output folder holds only the two language jars.
+
+### Debugging flags
+- `/wg flagdebug on|off` (permission `worldguard.flagdebug`), or on from startup with `-Dworldguard.flagDebug=true`
+- Every decision is logged like `[FlagDebug] Steve USE_CONTAINER @ world 1,64,-2 regions=[home] build=DENY flag=none -> DENY (build-deny)`
+- During development, `-Dworldguard.lang=th_th` picks the language for `runServer`, and `-Dworldguard.logUntranslated=true` logs core messages that have no translation yet
+
+### For developers
+- `-Dworldguard.mixinAudit=true` forces every mixin to load at server start (on in `runServer`)
+- Carpet is in `modLocalRuntime` for testing with fake players only; it is not part of the mod jar
+
+---
+
+## Tested
+
+- On a real Fabric 1.20.1 server (Loader 0.20.1, Java 17) with the 171 mods of a live server: start, `rg` commands, stop, and the process exits by itself
+- With fake players (Carpet) in a cuboid region:
+  - Outside the region: can break
+  - Inside the region as a non-member: cannot break
+  - Member: can break
+  - After removing the member: cannot break
+  - `block-break allow` / `deny`: works as set
+  - OP: bypasses protection (turn off with `/rg bypass`)
+
+Not tested: Thai messages on a real client, placing blocks, flags other than `block-break` / `pvp`.
+
+**1.6.0:** the flag rules pass the unit tests (`.\gradlew.bat test`), and every new mixin target was checked against Minecraft 1.20.1, but this release **has not been run on a server**. If the server crashes at startup, the log names the mixin that failed; please open an issue.
+
+## Notes
+
+- OPs always bypass protection (as with WorldGuard on Bukkit). Use `/rg bypass` to test as a normal player.
+- With `block-break deny` on a region, **members cannot break either**. To keep only non-members out, add members and leave this flag unset.
+- At startup you will see the warning `Failed to initialize SQLite profile cache`. It does not affect protection (player names are kept in memory only).
 
 ## Build
 
@@ -118,9 +127,9 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 .\gradlew.bat build
 ```
 
-ไฟล์ออกที่ `build/libs/WorldGuard-Port-TH.jar` และ `build/libs/WorldGuard-Port-ENG.jar` (`.\gradlew.bat test` รัน unit test)
+The output is `build/libs/WorldGuard-Port-ENG.jar` and `build/libs/WorldGuard-Port-TH.jar` (`.\gradlew.bat test` runs the unit tests).
 
-ออก release: push tag แล้ว GitHub Actions จะ build และแนบทั้ง 2 ไฟล์ให้
+To release, write the notes in `docs/release-notes/<tag>.md`, then push the tag; GitHub Actions builds, attaches both files and uses those notes:
 
 ```powershell
 git tag v1.20.1-1.6.0
@@ -129,6 +138,6 @@ git push origin v1.20.1-1.6.0
 
 ## License
 
-- รีโปนี้เผยแพร่ภายใต้ **GPL-3.0** (ดู [LICENSE](LICENSE)) ตรงกับที่หน้า CurseForge ของ WorldGuard (Ported) ระบุ
-- `worldguard-core` เป็นของ EngineHub ภายใต้ LGPL-3.0 และ WorldEdit เป็นของ EngineHub
-- ลิขสิทธิ์ของโค้ดส่วนพอร์ตเป็นของ Le_Espii (Espii) ส่วนที่แก้ในรีโปนี้อยู่ใน commit history
+- This repository is published under **GPL-3.0** (see [LICENSE](LICENSE)), matching the license on the WorldGuard (Ported) CurseForge page.
+- `worldguard-core` belongs to EngineHub under LGPL-3.0, and WorldEdit belongs to EngineHub.
+- The ported code is copyright Le_Espii (Espii); the changes made in this repository are in the commit history.
