@@ -13,7 +13,6 @@ import com.sk89q.worldguard.protection.regions.RegionContainer;
 import com.sk89q.worldguard.protection.regions.RegionQuery;
 import com.sk89q.worldguard.session.MoveType;
 import com.sk89q.worldguard.session.Session;
-import com.sk89q.worldguard.util.command.CommandFilter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -523,12 +522,9 @@ public class CommonWorldGuardEvents {
         Set<String> allowedCommands = (Set<String>) set.queryValue(localPlayer, Flags.ALLOWED_CMDS);
         Set<String> blockedCommands = (Set<String>) set.queryValue(localPlayer, Flags.BLOCKED_CMDS);
 
-        if (allowedCommands != null || blockedCommands != null) {
-            CommandFilter filter = new CommandFilter(allowedCommands, blockedCommands);
-            if (!filter.apply(command)) {
-                tellDenyMessage(player, loc, localPlayer, "command");
-                return false;
-            }
+        if (!CommandFlags.allowed(allowedCommands, blockedCommands, command)) {
+            tellDenyMessage(player, loc, localPlayer, "command");
+            return false;
         }
         return true;
     }

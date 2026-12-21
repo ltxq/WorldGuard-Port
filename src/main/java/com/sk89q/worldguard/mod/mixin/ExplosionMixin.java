@@ -23,6 +23,9 @@ import javax.annotation.Nullable;
 public abstract class ExplosionMixin {
 
     @Shadow @Final private Level level;
+    @Shadow @Final private double x;
+    @Shadow @Final private double y;
+    @Shadow @Final private double z;
     @Shadow @Final private it.unimi.dsi.fastutil.objects.ObjectArrayList<BlockPos> toBlow;
 
     @Shadow @Nullable public abstract net.minecraft.world.entity.LivingEntity getIndirectSourceEntity();
@@ -56,26 +59,20 @@ public abstract class ExplosionMixin {
                 return;
             }
 
-            // Filtrar toBlow para remover los bloques protegidos por WorldGuard
+            // Without a player, the explosion acts as a member of the regions at its centre.
+            final com.sk89q.worldguard.protection.association.RegionAssociable cause = finalPlayer != null
+                ? finalPlayer
+                : new com.sk89q.worldguard.protection.association.RegionOverlapAssociation(query.getApplicableRegions(
+                    new com.sk89q.worldedit.util.Location(world, com.sk89q.worldedit.math.Vector3.at(this.x, this.y, this.z))).getRegions());
+
             this.toBlow.removeIf(pos -> {
                 com.sk89q.worldedit.util.Location weLoc = new com.sk89q.worldedit.util.Location(
                     world, 
                     com.sk89q.worldedit.math.BlockVector3.at(pos.getX(), pos.getY(), pos.getZ()).toVector3()
                 );
                 
-                boolean canExplode;
-                if (query.getApplicableRegions(weLoc).size() == 0) {
-                    // Si no hay regiones, la explosión está permitida por defecto
-                    canExplode = true;
-                } else if (finalPlayer != null) {
-                    // Player-caused: needs build permission (see FlagRules#testPlayerExplosion)
-                    canExplode = com.sk89q.worldguard.mod.flag.FlagRules.testPlayerExplosion(query.getApplicableRegions(weLoc), finalPlayer, explosionFlag);
-                } else {
-                    // Si no hay jugador causante, sólo el flag de explosión (evitamos Flags.BUILD y testState para evitar NullPointerException)
-                    canExplode = query.queryState(weLoc, null, explosionFlag) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
-                }
-                
-                return !canExplode;
+                // Always query: __global__ flags apply where no region is (size() leaves it out).
+                return !com.sk89q.worldguard.mod.flag.FlagRules.testExplosion(query.getApplicableRegions(weLoc), cause, explosionFlag, finalPlayer != null);
             });
         } catch (Throwable t) {
             t.printStackTrace();

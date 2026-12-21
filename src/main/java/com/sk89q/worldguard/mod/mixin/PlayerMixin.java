@@ -18,8 +18,21 @@ public abstract class PlayerMixin {
     @Inject(method = "drop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
     private void onDrop(ItemStack itemStack, boolean throwRandomly, boolean retainOwnership, CallbackInfoReturnable<ItemEntity> cir) {
         Player player = (Player) (Object) this;
+        // Death drops are not item-drop (Bukkit's flag covers players throwing items).
+        if (itemStack.isEmpty() || player.isDeadOrDying()) {
+            return;
+        }
         if (!CommonWorldGuardEvents.canDropItem(player, itemStack.getItem())) {
-            cir.setReturnValue(null);
+            // Vanilla already took the stack out of the inventory (Q, throwing from a menu,
+            // /give overflow): put it back instead of deleting it. Whatever does not fit is
+            // dropped as usual rather than lost.
+            player.getInventory().add(itemStack);
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                serverPlayer.containerMenu.sendAllDataToRemote();
+            }
+            if (itemStack.isEmpty()) {
+                cir.setReturnValue(null);
+            }
         }
     }
 

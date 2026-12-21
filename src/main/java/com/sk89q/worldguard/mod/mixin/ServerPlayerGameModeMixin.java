@@ -78,6 +78,55 @@ public abstract class ServerPlayerGameModeMixin {
         }
     }
 
+    /**
+     * Buckets, boats and lily pads act through Item#use (no clicked block), so useItemOn never
+     * sees them: check the block they would change. Bukkit fires bucket and place events here.
+     */
+    @Inject(method = "useItem", at = @At("HEAD"), cancellable = true)
+    private void worldguard$onUseItem(ServerPlayer player, Level level, ItemStack stack, InteractionHand hand,
+                                      CallbackInfoReturnable<InteractionResult> cir) {
+        if (WorldGuardModCommon.getAdapter() == null || stack.isEmpty()) return;
+        net.minecraft.world.item.Item item = stack.getItem();
+        boolean emptyBucket = item == net.minecraft.world.item.Items.BUCKET;
+        boolean filledBucket = item instanceof net.minecraft.world.item.BucketItem && !emptyBucket;
+        boolean boat = item instanceof net.minecraft.world.item.BoatItem;
+        boolean lilyPad = item instanceof net.minecraft.world.item.PlaceOnWaterBlockItem;
+        if (!emptyBucket && !filledBucket && !boat && !lilyPad) return;
+
+        // Same reach as Item#getPlayerPOVHitResult; an empty bucket, a boat and a lily pad aim at fluids.
+        net.minecraft.world.phys.HitResult hit = player.pick(5.0D, 1.0F, !filledBucket);
+        if (!(hit instanceof BlockHitResult blockHit) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return;
+        BlockPos hitPos = blockHit.getBlockPos();
+
+        java.util.List<BlockPos> targets = new java.util.ArrayList<>();
+        ProtectedAction action;
+        if (emptyBucket) {
+            action = ProtectedAction.BLOCK_BREAK;      // takes the fluid
+            targets.add(hitPos);
+        } else if (filledBucket) {
+            action = ProtectedAction.BLOCK_PLACE;      // pours into the block or next to it
+            if (level.getBlockState(hitPos).getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer) {
+                targets.add(hitPos);
+            }
+            targets.add(hitPos.relative(blockHit.getDirection()));
+        } else if (boat) {
+            action = ProtectedAction.PLACE_VEHICLE;
+            targets.add(hitPos.above());
+        } else {
+            action = ProtectedAction.BLOCK_PLACE;      // lily pad goes on top of the water
+            targets.add(hitPos.above());
+        }
+        for (BlockPos target : targets) {
+            if (!FlagGate.check(player, level, target, action)) {
+                // The client may already show the result; send the real state back.
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, target));
+                player.containerMenu.sendAllDataToRemote();
+                cir.setReturnValue(InteractionResult.FAIL);
+                return;
+            }
+        }
+    }
+
     @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
     private void onUseItemOn(ServerPlayer player, Level level, ItemStack stack, InteractionHand hand, BlockHitResult hitResult, CallbackInfoReturnable<InteractionResult> cir) {
         if (WorldGuardModCommon.getAdapter() == null) return;

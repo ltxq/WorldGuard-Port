@@ -55,6 +55,19 @@ public final class FlagRules {
         return buildTest(buildState, set.queryState(subject, flags));
     }
 
+    /**
+     * Whether an explosion may break a block. A player cause goes through
+     * {@link #testPlayerExplosion}; any other cause (creeper, TNT lit by redstone, fireball) acts
+     * as a member of the regions at the explosion's centre, like Bukkit's RegionOverlapAssociation,
+     * so an explosion outside a region cannot break blocks inside it unless the flag allows.
+     */
+    public static boolean testExplosion(ApplicableRegionSet set, @Nullable RegionAssociable cause, StateFlag flag, boolean playerCaused) {
+        if (playerCaused) {
+            return testPlayerExplosion(set, cause, flag);
+        }
+        return testBuild(set, cause, flag);
+    }
+
     /** Pistons: pistons deny stops every piston; otherwise the piston must be able to build. */
     public static FlagDecision decidePiston(ApplicableRegionSet set, RegionAssociable piston) {
         if (set.queryState(null, Flags.PISTONS) == State.DENY) {

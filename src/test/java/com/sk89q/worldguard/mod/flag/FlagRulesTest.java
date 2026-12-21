@@ -198,4 +198,43 @@ class FlagRulesTest {
         assertTrue(FlagRules.decidePiston(inHome, new RegionOverlapAssociation(Set.<ProtectedRegion>of(home))).allowed());
         assertFalse(FlagRules.decidePiston(inHome, new RegionOverlapAssociation(Set.<ProtectedRegion>of())).allowed());
     }
+
+    private static RegionOverlapAssociation at(ProtectedRegion... regions) {
+        return new RegionOverlapAssociation(Set.of(regions));
+    }
+
+    @Test
+    void tntFromOutsideCannotBreakIntoRegion() {
+        assertFalse(FlagRules.testExplosion(inHome, at(), Flags.TNT, false));
+    }
+
+    @Test
+    void tntInsideItsOwnRegionBreaks() {
+        assertTrue(FlagRules.testExplosion(inHome, at(home), Flags.TNT, false));
+    }
+
+    @Test
+    void creeperFromOutsideBreaksUnlessDenied() {
+        assertTrue(FlagRules.testExplosion(inHome, at(), Flags.CREEPER_EXPLOSION, false));
+        home.setFlag(Flags.CREEPER_EXPLOSION, State.DENY);
+        assertFalse(FlagRules.testExplosion(inHome, at(home), Flags.CREEPER_EXPLOSION, false));
+    }
+
+    @Test
+    void wildernessExplosionsFollowGlobalRegion() {
+        assertTrue(FlagRules.testExplosion(wilderness, at(), Flags.TNT, false));
+        com.sk89q.worldguard.protection.regions.GlobalProtectedRegion global =
+            new com.sk89q.worldguard.protection.regions.GlobalProtectedRegion("__global__");
+        global.setFlag(Flags.CREEPER_EXPLOSION, State.DENY);
+        global.setFlag(Flags.TNT, State.DENY);
+        ApplicableRegionSet wild = new RegionResultSet(new ArrayList<>(List.<ProtectedRegion>of()), global);
+        assertFalse(FlagRules.testExplosion(wild, at(), Flags.CREEPER_EXPLOSION, false));
+        assertFalse(FlagRules.testExplosion(wild, at(), Flags.TNT, false));
+    }
+
+    @Test
+    void playerCausedExplosionStillNeedsBuild() {
+        assertFalse(FlagRules.testExplosion(inHome, stranger, Flags.CREEPER_EXPLOSION, true));
+        assertTrue(FlagRules.testExplosion(inHome, member, Flags.CREEPER_EXPLOSION, true));
+    }
 }
