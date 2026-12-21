@@ -171,4 +171,17 @@ class FlagRulesTest {
         home.setFlag(Flags.TNT, State.ALLOW);
         assertTrue(FlagRules.testPlayerExplosion(inHome, stranger, Flags.TNT));
     }
+
+    @Test
+    void strangerCannotSplashPotionsByDefault() {
+        assertFalse(FlagRules.decide(inHome, stranger, ProtectedAction.POTION_SPLASH, false).allowed());
+        assertTrue(FlagRules.decide(inHome, member, ProtectedAction.POTION_SPLASH, false).allowed());
+        assertTrue(FlagRules.decide(wilderness, stranger, ProtectedAction.POTION_SPLASH, false).allowed());
+    }
+
+    @Test
+    void potionSplashAllowLetsStranger() {
+        home.setFlag(Flags.POTION_SPLASH, State.ALLOW);
+        assertTrue(FlagRules.decide(inHome, stranger, ProtectedAction.POTION_SPLASH, false).allowed());
+    }
 }

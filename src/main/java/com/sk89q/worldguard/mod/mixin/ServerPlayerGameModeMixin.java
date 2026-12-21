@@ -158,8 +158,8 @@ public abstract class ServerPlayerGameModeMixin {
         }
 
         // 3. Vehicles
-        String itemName = stack.getItem().getClass().getName();
-        boolean isVehicleItem = itemName.contains("Minecart") || itemName.contains("Boat");
+        boolean isVehicleItem = stack.getItem() instanceof net.minecraft.world.item.MinecartItem
+            || stack.getItem() instanceof net.minecraft.world.item.BoatItem;
         if (isVehicleItem && !FlagGate.check(player, level, placePos, ProtectedAction.PLACE_VEHICLE)) {
             cir.setReturnValue(InteractionResult.FAIL);
             return;
@@ -242,7 +242,14 @@ public abstract class ServerPlayerGameModeMixin {
             || block instanceof net.minecraft.world.level.block.BellBlock
             || block instanceof net.minecraft.world.level.block.JukeboxBlock
             || block instanceof net.minecraft.world.level.block.ChiseledBookShelfBlock
-            || block instanceof net.minecraft.world.level.block.DecoratedPotBlock) {
+            || block instanceof net.minecraft.world.level.block.DecoratedPotBlock
+            || block instanceof net.minecraft.world.level.block.SignBlock
+            || block instanceof net.minecraft.world.level.block.SweetBerryBushBlock
+            || block instanceof net.minecraft.world.level.block.CaveVinesBlock
+            || block instanceof net.minecraft.world.level.block.CaveVinesPlantBlock
+            || block instanceof net.minecraft.world.level.block.RedStoneWireBlock
+            || block instanceof net.minecraft.world.level.block.DragonEggBlock
+            || block instanceof net.minecraft.world.level.block.CandleCakeBlock) {
             return ProtectedAction.INTERACT_BLOCK;
         }
         return null;

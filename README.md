@@ -56,7 +56,6 @@ Most of the code here (Minecraft glue, mixins, commands, language system) is Esp
 - ปรับ dependency ตามตารางข้างบน, Java 17, mixin `compatibilityLevel` เป็น `JAVA_17`
 - ตัดส่วนที่มีแค่ใน 1.21: บล็อกทองแดงรุ่นใหม่ (bulb/door/grate/trapdoor), Crafter, flag `wind-charge-burst`, ค่า config `block-windcharge-explosions` และ `disable-soil-moisture-change`
 - flag `frosted-ice-form` ใช้ `FrostWalkerEnchantment` ของ 1.20.1 แทน `ReplaceDisk` (`FrostWalkerMixin`)
-- อ่านภาษาของผู้เล่นจากแพ็กเก็ต `ServerboundClientInformationPacket` (1.20.1 ไม่มี `clientInformation()`) ผ่าน `LanguageHolder`
 - ปรับ mixin ของ `Commands.performCommand` ที่ใน 1.20.1 คืนค่า `int`
 - ปรับ API อื่นๆ: `MobEffectInstance.getEffect()`, `Team` แทน `PlayerTeam`, `Vector3.at(...)`
 
@@ -103,6 +102,8 @@ Most of the code here (Minecraft glue, mixins, commands, language system) is Esp
   - OP: ข้ามการป้องกัน (ปิดได้ด้วย `/rg bypass`)
 
 ยังไม่ได้ทดสอบ: ข้อความภาษาไทยกับ client จริง, การวางบล็อก, flag อื่นนอกจาก `block-break` / `pvp`
+
+**1.6.0:** กฎ flag ผ่าน unit test (`.\gradlew.bat test`) และชื่อ method ที่ mixin ใหม่ทุกตัวไปเกาะตรวจกับ Minecraft 1.20.1 แล้ว แต่ **ยังไม่ได้เปิดเซิร์ฟทดสอบ** mixin ใหม่และพฤติกรรมในเกมของรุ่นนี้
 
 ## ข้อควรรู้ / Notes
 
