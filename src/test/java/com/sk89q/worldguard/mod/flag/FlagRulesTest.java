@@ -1,0 +1,123 @@
+package com.sk89q.worldguard.mod.flag;
+
+import com.sk89q.worldedit.math.BlockVector3;
+import com.sk89q.worldguard.domains.Association;
+import com.sk89q.worldguard.protection.ApplicableRegionSet;
+import com.sk89q.worldguard.protection.RegionResultSet;
+import com.sk89q.worldguard.protection.association.Associables;
+import com.sk89q.worldguard.protection.association.RegionAssociable;
+import com.sk89q.worldguard.protection.flags.Flags;
+import com.sk89q.worldguard.protection.flags.StateFlag.State;
+import com.sk89q.worldguard.protection.regions.GlobalProtectedRegion;
+import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion;
+import com.sk89q.worldguard.protection.regions.ProtectedRegion;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class FlagRulesTest {
+    private ProtectedCuboidRegion home;
+    private ApplicableRegionSet inHome;
+    private final ApplicableRegionSet wilderness = new RegionResultSet(new ArrayList<>(List.<ProtectedRegion>of()), null);
+    private final RegionAssociable member = Associables.constant(Association.MEMBER);
+    private final RegionAssociable stranger = Associables.constant(Association.NON_MEMBER);
+
+    @BeforeEach
+    void setUp() {
+        home = new ProtectedCuboidRegion("home", BlockVector3.at(0, 0, 0), BlockVector3.at(10, 10, 10));
+        inHome = new RegionResultSet(new ArrayList<>(List.<ProtectedRegion>of(home)), null);
+    }
+
+    @Test
+    void strangerCannotOpenChestByDefault() {
+        FlagDecision d = FlagRules.decide(inHome, stranger, ProtectedAction.USE_CONTAINER, false);
+        assertFalse(d.allowed());
+        assertEquals("build-deny", d.reason());
+    }
+
+    @Test
+    void memberCanOpenChestByDefault() {
+        FlagDecision d = FlagRules.decide(inHome, member, ProtectedAction.USE_CONTAINER, false);
+        assertTrue(d.allowed());
+        assertEquals("build-allow", d.reason());
+    }
+
+    @Test
+    void chestAccessAllowLetsStranger() {
+        home.setFlag(Flags.CHEST_ACCESS, State.ALLOW);
+        FlagDecision d = FlagRules.decide(inHome, stranger, ProtectedAction.USE_CONTAINER, false);
+        assertTrue(d.allowed());
+        assertEquals("flag-allow", d.reason());
+    }
+
+    @Test
+    void blockBreakAllowLetsStranger() {
+        home.setFlag(Flags.BLOCK_BREAK, State.ALLOW);
+        assertTrue(FlagRules.decide(inHome, stranger, ProtectedAction.BLOCK_BREAK, false).allowed());
+    }
+
+    @Test
+    void blockBreakDenyStopsMember() {
+        home.setFlag(Flags.BLOCK_BREAK, State.DENY);
+        FlagDecision d = FlagRules.decide(inHome, member, ProtectedAction.BLOCK_BREAK, false);
+        assertFalse(d.allowed());
+        assertEquals("flag-deny", d.reason());
+    }
+
+    @Test
+    void wildernessAllowsStranger() {
+        assertTrue(FlagRules.decide(wilderness, stranger, ProtectedAction.BLOCK_BREAK, false).allowed());
+        assertTrue(FlagRules.decide(wilderness, stranger, ProtectedAction.USE_CONTAINER, false).allowed());
+        assertTrue(FlagRules.decide(wilderness, stranger, ProtectedAction.PLACE_ENTITY, false).allowed());
+    }
+
+    @Test
+    void globalDenyAppliesInWilderness() {
+        GlobalProtectedRegion global = new GlobalProtectedRegion("__global__");
+        global.setFlag(Flags.ITEM_DROP, State.DENY);
+        ApplicableRegionSet set = new RegionResultSet(new ArrayList<>(List.<ProtectedRegion>of()), global);
+        assertFalse(FlagRules.decide(set, stranger, ProtectedAction.ITEM_DROP, false).allowed());
+    }
+
+    @Test
+    void itemDropAllowedByDefault() {
+        FlagDecision d = FlagRules.decide(inHome, stranger, ProtectedAction.ITEM_DROP, false);
+        assertTrue(d.allowed());
+        assertEquals("default-allow", d.reason());
+    }
+
+    @Test
+    void itemDropDenyStopsMember() {
+        home.setFlag(Flags.ITEM_DROP, State.DENY);
+        FlagDecision d = FlagRules.decide(inHome, member, ProtectedAction.ITEM_DROP, false);
+        assertFalse(d.allowed());
+        assertEquals("flag-deny", d.reason());
+    }
+
+    @Test
+    void bypassAlwaysAllows() {
+        home.setFlag(Flags.BLOCK_BREAK, State.DENY);
+        FlagDecision d = FlagRules.decide(inHome, stranger, ProtectedAction.BLOCK_BREAK, true);
+        assertTrue(d.allowed());
+        assertEquals("bypass", d.reason());
+    }
+
+    @Test
+    void placeEntityNeedsMembership() {
+        assertTrue(FlagRules.decide(inHome, member, ProtectedAction.PLACE_ENTITY, false).allowed());
+        assertFalse(FlagRules.decide(inHome, stranger, ProtectedAction.PLACE_ENTITY, false).allowed());
+    }
+
+    @Test
+    void everyActionHasFlagsOrIsPlaceEntity() {
+        for (ProtectedAction a : ProtectedAction.values()) {
+            if (a != ProtectedAction.PLACE_ENTITY) {
+                assertTrue(a.flags().length > 0, a.name());
+            }
+        }
+    }
+}

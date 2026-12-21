@@ -58,7 +58,12 @@ dependencies {
     include "org.flywaydb:flyway-core:3.0"
     implementation "org.yaml:snakeyaml:2.0"
     include "org.yaml:snakeyaml:2.0"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
+
+test { useJUnitPlatform() }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
