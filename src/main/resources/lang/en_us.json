@@ -14,6 +14,14 @@
   "what.lighter": "use lighters here",
   "what.vehicle_place": "place vehicles here",
   "what.entity_place": "place that here",
+  "what.open": "open that here",
+  "what.sleep": "sleep here",
+  "what.anchor": "use respawn anchors here",
+  "what.tnt": "use TNT here",
+  "what.potion_splash": "throw potions here",
+  "what.enderpearl": "use ender pearls here",
+  "what.chorus": "teleport with chorus fruit here",
+  "what.chat": "chat here",
   "chest-protection.protected": "§4This chest is protected.",
   "chest-protection.protected-placement": "§4This spot is for a chest that you don't have permission for.",
   "chest-protection.disabled": "§cWorldGuard's sign chest protection is disabled.",
@@ -25,5 +33,8 @@
   "dismount.denied": "§6You can't dismount here. §7You won't be able to get back on.",
   "command.no_permission": "§cYou don't have permission to run this command.",
   "command.exec_error": "§cError running command: %s",
-  "credits.block": "§e========================================\n§bWorldGuard Mod (Fabric 1.20.1 downport)\n§7Created by EngineHub. Ported and adapted by: §aEspii\n§7Support Espii on Patreon: §dhttps://www.patreon.com/cw/Le_Espii\n§e========================================"
+  "credits.block": "§e========================================\n§bWorldGuard Mod (Fabric 1.20.1 downport)\n§7Created by EngineHub. Ported and adapted by: §aEspii\n§7Support Espii on Patreon: §dhttps://www.patreon.com/cw/Le_Espii\n§e========================================",
+  "flagdebug.on": "§aFlag debug logging is ON (see server log).",
+  "flagdebug.off": "§eFlag debug logging is OFF.",
+  "flagdebug.usage": "§cUsage: /wg flagdebug <on|off>"
 }

@@ -14,6 +14,14 @@
   "what.lighter": "จุดไฟที่นี่",
   "what.vehicle_place": "วางยานพาหนะที่นี่",
   "what.entity_place": "วางสิ่งนั้นที่นี่",
+  "what.open": "เปิดสิ่งนี้ที่นี่",
+  "what.sleep": "นอนที่นี่",
+  "what.anchor": "ใช้ respawn anchor ที่นี่",
+  "what.tnt": "ใช้ TNT ที่นี่",
+  "what.potion_splash": "ปาน้ำยาที่นี่",
+  "what.enderpearl": "ใช้ไข่มุกเอนเดอร์ที่นี่",
+  "what.chorus": "วาร์ปด้วยผลคอรัสที่นี่",
+  "what.chat": "แชทที่นี่",
   "chest-protection.protected": "§4หีบใบนี้ถูกป้องกันไว้",
   "chest-protection.protected-placement": "§4ตำแหน่งนี้เป็นของหีบที่คุณไม่มีสิทธิ์ใช้",
   "chest-protection.disabled": "§cการป้องกันหีบด้วยป้ายของ WorldGuard ถูกปิดอยู่",
@@ -25,5 +33,8 @@
   "dismount.denied": "§6คุณลงจากที่นี่ไม่ได้ §7และจะกลับขึ้นไปอีกไม่ได้",
   "command.no_permission": "§cคุณไม่มีสิทธิ์ใช้คำสั่งนี้",
   "command.exec_error": "§cเกิดข้อผิดพลาดขณะรันคำสั่ง: %s",
-  "credits.block": "§e========================================\n§bWorldGuard Mod (Fabric 1.20.1 ดาวน์พอร์ต)\n§7สร้างโดย EngineHub พอร์ตและปรับปรุงโดย: §aEspii\n§7สนับสนุน Espii บน Patreon: §dhttps://www.patreon.com/cw/Le_Espii\n§e========================================"
+  "credits.block": "§e========================================\n§bWorldGuard Mod (Fabric 1.20.1 ดาวน์พอร์ต)\n§7สร้างโดย EngineHub พอร์ตและปรับปรุงโดย: §aEspii\n§7สนับสนุน Espii บน Patreon: §dhttps://www.patreon.com/cw/Le_Espii\n§e========================================",
+  "flagdebug.on": "§aเปิดการ log การตัดสิน flag แล้ว (ดูใน log ของเซิร์ฟ)",
+  "flagdebug.off": "§eปิดการ log การตัดสิน flag แล้ว",
+  "flagdebug.usage": "§cวิธีใช้: /wg flagdebug <on|off>"
 }

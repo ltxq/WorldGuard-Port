@@ -15,24 +15,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayer.class)
-public abstract class ServerPlayerMixin implements com.sk89q.worldguard.mod.LanguageHolder {
+public abstract class ServerPlayerMixin {
 
     @Unique private double worldguard$lastX = Double.NaN;
     @Unique private double worldguard$lastY = Double.NaN;
     @Unique private double worldguard$lastZ = Double.NaN;
     @Unique private boolean worldguard$autoModesApplied = false;
-    @Unique private String worldguard$language = null;
-
-    /** 1.20.1 does not keep the client language on ServerPlayer, so remember it here. */
-    @Inject(method = "updateOptions", at = @At("HEAD"))
-    private void worldguard$rememberLanguage(net.minecraft.network.protocol.game.ServerboundClientInformationPacket packet, CallbackInfo ci) {
-        this.worldguard$language = packet.language();
-    }
-
-    @Override
-    public String worldguard$getLanguage() {
-        return worldguard$language;
-    }
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void onTick(CallbackInfo ci) {
