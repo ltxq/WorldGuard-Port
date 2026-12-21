@@ -1,0 +1,61 @@
+package com.sk89q.worldguard.mod.flag;
+
+import com.sk89q.worldguard.protection.ApplicableRegionSet;
+import com.sk89q.worldguard.protection.association.RegionAssociable;
+import com.sk89q.worldguard.protection.flags.Flags;
+import com.sk89q.worldguard.protection.flags.StateFlag;
+import com.sk89q.worldguard.protection.flags.StateFlag.State;
+
+import javax.annotation.Nullable;
+
+/**
+ * Flag decisions using only worldguard-core types, so they can be unit tested without Minecraft.
+ */
+public final class FlagRules {
+
+    private FlagRules() {
+    }
+
+    public static FlagDecision decide(ApplicableRegionSet set, @Nullable RegionAssociable subject,
+                                      ProtectedAction action, boolean bypass) {
+        if (bypass) {
+            return new FlagDecision(action, true, "bypass", null, null);
+        }
+        StateFlag[] flags = action.flags();
+        if (action.check() == ProtectedAction.Check.STATE) {
+            State flagState = set.queryState(subject, flags);
+            boolean denied = flagState == State.DENY;
+            return new FlagDecision(action, !denied, denied ? "flag-deny" : "default-allow", null, flagState);
+        }
+
+        State buildState = set.queryState(subject, Flags.BUILD);
+        if (flags.length == 0) {
+            boolean allowed = buildState == State.ALLOW;
+            return new FlagDecision(action, allowed, allowed ? "build-allow" : "build-deny", buildState, null);
+        }
+        State flagState = set.queryState(subject, flags);
+        boolean allowed = buildTest(buildState, flagState);
+        String reason;
+        if (flagState == State.DENY) {
+            reason = "flag-deny";
+        } else if (flagState == State.ALLOW) {
+            reason = "flag-allow";
+        } else {
+            reason = buildState == State.ALLOW ? "build-allow" : "build-deny";
+        }
+        return new FlagDecision(action, allowed, reason, buildState, flagState);
+    }
+
+    /** Same result as RegionQuery#testBuild of worldguard-core 7.0.9, on an already queried set. */
+    public static boolean testBuild(ApplicableRegionSet set, @Nullable RegionAssociable subject, StateFlag... flags) {
+        State buildState = set.queryState(subject, Flags.BUILD);
+        if (flags.length == 0) {
+            return buildState == State.ALLOW;
+        }
+        return buildTest(buildState, set.queryState(subject, flags));
+    }
+
+    private static boolean buildTest(@Nullable State buildState, @Nullable State flagState) {
+        return StateFlag.test(StateFlag.combine(StateFlag.denyToNone(buildState), flagState));
+    }
+}
