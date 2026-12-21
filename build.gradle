@@ -85,6 +85,7 @@ loom {
         server {
             vmArg "-Dworldguard.mixinAudit=true"
             vmArg "-Dmixin.debug.verbose=false"
+            vmArg "-Dworldguard.flagDebug=false"
         }
     }
 }
