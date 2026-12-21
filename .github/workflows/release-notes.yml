@@ -1,0 +1,31 @@
+name: Release notes
+
+# Copies docs/release-notes/<tag>.md onto the GitHub release of that tag whenever the notes
+# change on main, so notes can be fixed after a release without re-tagging.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/release-notes/**'
+      - '.github/workflows/release-notes.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update release bodies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in docs/release-notes/*.md; do
+            tag=$(basename "$f" .md)
+            if gh release view "$tag" > /dev/null 2>&1; then
+              gh release edit "$tag" --notes-file "$f"
+              echo "updated $tag"
+            fi
+          done
