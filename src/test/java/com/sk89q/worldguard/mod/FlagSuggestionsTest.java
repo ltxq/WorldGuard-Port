@@ -41,4 +41,12 @@ class FlagSuggestionsTest {
         assertEquals("world_nether", FlagSuggestions.optionValue(new String[]{"flag", "-w", "world_nether", "home", ""}, "-w"));
         assertNull(FlagSuggestions.optionValue(new String[]{"flag", "home", ""}, "-w"));
     }
+
+    @Test
+    void typingWorldOptionValueIsDetected() {
+        assertEquals("-w", FlagSuggestions.optionBeingTyped(new String[]{"flag", "-w", "wor"}));
+        assertEquals("-g", FlagSuggestions.optionBeingTyped(new String[]{"flag", "home", "-g", ""}));
+        assertNull(FlagSuggestions.optionBeingTyped(new String[]{"flag", "-w", "world", ""}));
+        assertNull(FlagSuggestions.optionBeingTyped(new String[]{"flag", "home", "p"}));
+    }
 }

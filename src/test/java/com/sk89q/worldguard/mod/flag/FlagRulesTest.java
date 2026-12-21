@@ -184,4 +184,18 @@ class FlagRulesTest {
         home.setFlag(Flags.POTION_SPLASH, State.ALLOW);
         assertTrue(FlagRules.decide(inHome, stranger, ProtectedAction.POTION_SPLASH, false).allowed());
     }
+
+    @Test
+    void pistonsDenyStopsPistonInsideItsOwnRegion() {
+        home.setFlag(Flags.PISTONS, State.DENY);
+        FlagDecision d = FlagRules.decidePiston(inHome, new RegionOverlapAssociation(Set.<ProtectedRegion>of(home)));
+        assertFalse(d.allowed());
+        assertEquals("flag-deny", d.reason());
+    }
+
+    @Test
+    void decidePistonFollowsBuildOtherwise() {
+        assertTrue(FlagRules.decidePiston(inHome, new RegionOverlapAssociation(Set.<ProtectedRegion>of(home))).allowed());
+        assertFalse(FlagRules.decidePiston(inHome, new RegionOverlapAssociation(Set.<ProtectedRegion>of())).allowed());
+    }
 }

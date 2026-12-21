@@ -51,9 +51,12 @@ public abstract class PistonBaseBlockMixin {
             checked.add(pushPos.relative(move));
         }
         checked.addAll(resolver.getToDestroy());
+        if (extend) {
+            // The piston head enters this cell even when there is nothing to push.
+            checked.add(pos.relative(direction));
+        }
         for (BlockPos checkPos : checked) {
-            if (com.sk89q.worldguard.mod.CommonWorldGuardEvents.isDenied(level, checkPos, com.sk89q.worldguard.protection.flags.Flags.PISTONS)
-                || !FlagGate.check(null, level, checkPos, piston, ProtectedAction.PISTON_MOVE)) {
+            if (!FlagGate.checkPiston(level, checkPos, piston)) {
                 cir.setReturnValue(false);
                 return;
             }

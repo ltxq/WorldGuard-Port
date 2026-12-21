@@ -5,7 +5,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.entity.vehicle.Boat;
@@ -17,9 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * These classes override Entity#hurt without calling it, so EntityMixin alone never sees
  * damage to mobs, players, paintings, item frames, armor stands or vehicles. Players reach
- * LivingEntity#hurt through super calls.
+ * LivingEntity#hurt through super calls. HangingEntity is in HangingEntityHurtMixin.
  */
-@Mixin({LivingEntity.class, HangingEntity.class, ItemFrame.class, ArmorStand.class, AbstractMinecart.class, Boat.class})
+@Mixin({LivingEntity.class, ItemFrame.class, ArmorStand.class, AbstractMinecart.class, Boat.class})
 public abstract class EntityHurtMixin {
 
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)

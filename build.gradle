@@ -117,12 +117,18 @@ buildLanguages.each { lang ->
         archiveFileName = lang.file
         destinationDirectory = layout.buildDirectory.dir('libs')
         preserveFileTimestamps = false
-        reproducibleFileOrder = true
+        // Keep the remapped jar's order so META-INF/MANIFEST.MF stays first (JarInputStream needs it).
         from(zipTree(remapJar.archiveFile)) {
+            include 'META-INF/MANIFEST.MF'
+        }
+        from(zipTree(remapJar.archiveFile)) {
+            exclude 'META-INF/MANIFEST.MF'
             exclude lang.exclude
             exclude 'worldguard-build.properties'
         }
-        from(propsDir)
+        from(propsDir) {
+            include 'worldguard-build.properties'
+        }
     }
     tasks.named('build') { dependsOn jarTask }
 }

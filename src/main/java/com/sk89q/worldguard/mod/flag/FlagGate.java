@@ -46,11 +46,29 @@ public final class FlagGate {
         return run(player, subject, actor, level, pos, action, false);
     }
 
+    /** Whether a piston (as the regions around it) may move a block into or out of pos. One region query. */
+    public static boolean checkPiston(Level level, BlockPos pos, RegionAssociable piston) {
+        if (WorldGuardModCommon.getAdapter() == null || level.isClientSide()) return true;
+        Location loc = location(level, pos);
+        ApplicableRegionSet set = WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery().getApplicableRegions(loc);
+        FlagDecision decision = FlagRules.decidePiston(set, piston);
+        debug("-", loc, pos, set, decision);
+        return decision.allowed();
+    }
+
     private static boolean run(@Nullable ServerPlayer player, @Nullable RegionAssociable subject, String actor,
                                Level level, BlockPos pos, ProtectedAction action, boolean bypass) {
         Location loc = location(level, pos);
         ApplicableRegionSet set = WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery().getApplicableRegions(loc);
         FlagDecision decision = FlagRules.decide(set, subject, action, bypass);
+        debug(actor, loc, pos, set, decision);
+        if (!decision.allowed() && player != null && action.whatKey() != null && subject instanceof LocalPlayer localPlayer) {
+            CommonWorldGuardEvents.tellDenyMessage(player, loc, localPlayer, action.whatKey());
+        }
+        return decision.allowed();
+    }
+
+    private static void debug(String actor, Location loc, BlockPos pos, ApplicableRegionSet set, FlagDecision decision) {
         if (FlagDebug.isEnabled()) {
             List<String> ids = new ArrayList<>();
             for (ProtectedRegion region : set.getRegions()) {
@@ -58,10 +76,6 @@ public final class FlagGate {
             }
             FlagDebug.log(actor, loc.getExtent() instanceof World w ? w.getName() : "?", pos.getX(), pos.getY(), pos.getZ(), ids, decision);
         }
-        if (!decision.allowed() && player != null && action.whatKey() != null && subject instanceof LocalPlayer localPlayer) {
-            CommonWorldGuardEvents.tellDenyMessage(player, loc, localPlayer, action.whatKey());
-        }
-        return decision.allowed();
     }
 
     private static Location location(Level level, BlockPos pos) {

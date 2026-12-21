@@ -22,7 +22,7 @@ public abstract class PlayerListMixin {
             target = "Lnet/minecraft/server/level/ServerPlayer;sendChatMessage(Lnet/minecraft/network/chat/OutgoingChatMessage;ZLnet/minecraft/network/chat/ChatType$Bound;)V"))
     private void worldguard$sendChat(ServerPlayer receiver, OutgoingChatMessage outgoing, boolean filtered, ChatType.Bound bound,
                                      PlayerChatMessage message, Predicate<ServerPlayer> shouldFilter, ServerPlayer sender, ChatType.Bound boundArg) {
-        if (receiver != sender && CommonWorldGuardEvents.isDenied(receiver.level(), receiver.blockPosition(), Flags.RECEIVE_CHAT)) {
+        if (receiver != sender && CommonWorldGuardEvents.isDeniedFor(receiver, Flags.RECEIVE_CHAT)) {
             return;
         }
         receiver.sendChatMessage(outgoing, filtered, bound);

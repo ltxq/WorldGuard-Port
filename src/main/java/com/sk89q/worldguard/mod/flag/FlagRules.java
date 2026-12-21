@@ -55,6 +55,14 @@ public final class FlagRules {
         return buildTest(buildState, set.queryState(subject, flags));
     }
 
+    /** Pistons: pistons deny stops every piston; otherwise the piston must be able to build. */
+    public static FlagDecision decidePiston(ApplicableRegionSet set, RegionAssociable piston) {
+        if (set.queryState(null, Flags.PISTONS) == State.DENY) {
+            return new FlagDecision(ProtectedAction.PISTON_MOVE, false, "flag-deny", null, State.DENY);
+        }
+        return decide(set, piston, ProtectedAction.PISTON_MOVE, false);
+    }
+
     /**
      * Whether an explosion caused by a player may break a block. Flags such as other-explosion
      * and creeper-explosion default to allow (they are meant for non-player causes), so for
