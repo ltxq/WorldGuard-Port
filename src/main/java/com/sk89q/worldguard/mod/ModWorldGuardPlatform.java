@@ -40,7 +40,8 @@ public class ModWorldGuardPlatform implements WorldGuardPlatform {
 
     @Override
     public String getPlatformVersion() {
-        return "1.20.1-1.5.0";
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("worldguard")
+            .map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("unknown");
     }
 
     @Override

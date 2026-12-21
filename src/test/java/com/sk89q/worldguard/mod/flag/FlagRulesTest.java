@@ -237,4 +237,12 @@ class FlagRulesTest {
         assertFalse(FlagRules.testExplosion(inHome, stranger, Flags.CREEPER_EXPLOSION, true));
         assertTrue(FlagRules.testExplosion(inHome, member, Flags.CREEPER_EXPLOSION, true));
     }
+
+    @Test
+    void strangerCannotTrampleFarmlandByDefault() {
+        assertFalse(FlagRules.decide(inHome, stranger, ProtectedAction.TRAMPLE_BLOCKS, false).allowed());
+        assertTrue(FlagRules.decide(inHome, member, ProtectedAction.TRAMPLE_BLOCKS, false).allowed());
+        home.setFlag(Flags.TRAMPLE_BLOCKS, State.ALLOW);
+        assertTrue(FlagRules.decide(inHome, stranger, ProtectedAction.TRAMPLE_BLOCKS, false).allowed());
+    }
 }

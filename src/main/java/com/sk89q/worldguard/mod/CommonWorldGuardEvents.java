@@ -259,7 +259,7 @@ public class CommonWorldGuardEvents {
     static EntityKind entityKind(Entity target) {
         if (target instanceof net.minecraft.world.entity.monster.Enemy) return EntityKind.HOSTILE;
         if (target instanceof net.minecraft.world.entity.ambient.AmbientCreature) return EntityKind.AMBIENT;
-        if (target instanceof net.minecraft.world.entity.vehicle.Minecart
+        if (target instanceof net.minecraft.world.entity.vehicle.AbstractMinecart
             || target instanceof net.minecraft.world.entity.vehicle.Boat) return EntityKind.VEHICLE;
         if (target instanceof Painting) return EntityKind.PAINTING;
         if (target instanceof ItemFrame) return EntityKind.ITEM_FRAME;
@@ -479,6 +479,9 @@ public class CommonWorldGuardEvents {
         com.sk89q.worldguard.config.WorldConfiguration wcfg = getWorldConfig(level);
         boolean disabledByToggle = trampler instanceof Player ? wcfg.disablePlayerCropTrampling : wcfg.disableCreatureCropTrampling;
         if (disabledByToggle) return false;
+        if (trampler instanceof ServerPlayer player) {
+            return FlagGate.check(player, level, pos, ProtectedAction.TRAMPLE_BLOCKS);
+        }
         RegionQuery query = getQuery();
         return query.queryState(weLoc(level, pos), null, Flags.TRAMPLE_BLOCKS) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
     }

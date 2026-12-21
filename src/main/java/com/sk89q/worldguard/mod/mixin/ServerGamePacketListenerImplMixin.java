@@ -39,6 +39,12 @@ public abstract class ServerGamePacketListenerImplMixin {
 
         String[] lines = packet.getLines();
         if (!"[Lock]".equalsIgnoreCase(lines[0])) return;
+        // handleSignUpdate starts on the network thread; the checks below read regions and
+        // break blocks, so hand the packet to the server thread first (vanilla does the same
+        // for most packets). This throws RunningOnDifferentThreadException, which the network
+        // layer expects, and the handler runs again on the server thread.
+        net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(
+            packet, (ServerGamePacketListenerImpl) (Object) this, this.player.serverLevel());
 
         Level level = this.player.level();
         BlockPos pos = packet.getPos();

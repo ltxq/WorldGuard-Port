@@ -35,6 +35,13 @@ public class ModRegionContainer extends RegionContainer {
         return this.container.load(world.getName());
     }
 
+    /** Loads the regions of a world that appeared after startup (dimensions added by mods). */
+    public void loadWorld(World world) {
+        if (this.container != null) {
+            load(world);
+        }
+    }
+
     @Override
     public RegionManager get(World world) {
         if (this.container == null) {

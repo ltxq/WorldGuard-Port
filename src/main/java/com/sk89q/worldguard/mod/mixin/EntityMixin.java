@@ -42,6 +42,11 @@ public abstract class EntityMixin {
 
         Entity vehicle = self.getVehicle();
         if (vehicle == null) return;
+        // Like Bukkit's onVehicleExit: only a player getting off a tameable mount (horse,
+        // llama...) by sneaking. Teleports, death, removal and boats/minecarts must still
+        // dismount, or /tp and entry pushback fail inside such regions.
+        if (!player.isShiftKeyDown() || player.isDeadOrDying() || player.isRemoved()) return;
+        if (!(vehicle instanceof net.minecraft.world.entity.OwnableEntity)) return;
 
         LocalPlayer localPlayer = WorldGuardModCommon.getAdapter().adaptPlayer(player);
         if (WorldGuard.getInstance().getPlatform().getSessionManager().hasBypass(localPlayer, localPlayer.getWorld())) {
@@ -56,8 +61,8 @@ public abstract class EntityMixin {
         );
 
         RegionQuery query = WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery();
-        boolean canDismount = query.queryState(weLoc, localPlayer, Flags.RIDE) != StateFlag.State.DENY
-            && query.queryState(weLoc, localPlayer, Flags.INTERACT) != StateFlag.State.DENY;
+        boolean canDismount = com.sk89q.worldguard.mod.flag.FlagRules.testBuild(
+            query.getApplicableRegions(weLoc), localPlayer, Flags.RIDE, Flags.INTERACT);
         if (!canDismount) {
             player.sendSystemMessage(Component.literal(com.sk89q.worldguard.mod.WorldGuardLang.get(player, "dismount.denied")));
             ci.cancel();

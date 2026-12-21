@@ -36,6 +36,8 @@ public enum ProtectedAction {
     DAMAGE_ANIMAL(Check.BUILD, "damage_animals", Flags.DAMAGE_ANIMALS),
     DAMAGE_OTHER_ENTITY(Check.BUILD, "interact", Flags.INTERACT),
     PISTON_MOVE(Check.BUILD, null),
+    // Farmland: members only by default, like Bukkit (no message, it fires while walking).
+    TRAMPLE_BLOCKS(Check.BUILD, null, Flags.TRAMPLE_BLOCKS),
     // Membership-aware like Bukkit, which checks each affected entity; here at the impact spot.
     POTION_SPLASH(Check.BUILD, "potion_splash", Flags.POTION_SPLASH),
     ITEM_DROP(Check.STATE, "item_drop", Flags.ITEM_DROP),

@@ -76,6 +76,16 @@ public class FabricWorldGuardMod implements ModInitializer {
             WorldGuardModCommon.setServer(null);
         });
 
+        // Worlds that load after startup (dimension mods): WorldGuard only loads the worlds that
+        // exist when it starts, and every other world would deny building to everyone.
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents.LOAD.register((server, level) -> {
+            if (WorldGuardModCommon.getAdapter() != null
+                && WorldGuard.getInstance().getPlatform() != null
+                && WorldGuard.getInstance().getPlatform().getRegionContainer() instanceof com.sk89q.worldguard.mod.ModRegionContainer container) {
+                container.loadWorld(WorldGuardModCommon.getAdapter().adaptWorld(level));
+            }
+        });
+
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (WorldGuard.getInstance().getPlatform() != null
                 && WorldGuard.getInstance().getPlatform().getRegionContainer() instanceof com.sk89q.worldguard.mod.ModRegionContainer container) {

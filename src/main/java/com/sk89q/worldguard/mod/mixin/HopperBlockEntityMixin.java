@@ -42,9 +42,14 @@ public abstract class HopperBlockEntityMixin {
         BlockPos sourcePos = pos.above();
         BlockPos targetPos = pos.relative(facing);
 
+        // The hopper acts as a member of the regions it stands in (Bukkit: the hopper block is the
+        // cause), so it cannot pull from or push into a container in a region it is not part of.
+        com.sk89q.worldguard.protection.association.RegionAssociable hopperCause =
+            new com.sk89q.worldguard.protection.association.RegionOverlapAssociation(
+                query.getApplicableRegions(worldguard$loc(world, pos)).getRegions());
         boolean allowed = worldguard$canAccess(query, world, pos)
-            && worldguard$canAccess(query, world, sourcePos)
-            && worldguard$canAccess(query, world, targetPos);
+            && worldguard$canReach(level, query, world, sourcePos, hopperCause)
+            && worldguard$canReach(level, query, world, targetPos, hopperCause);
 
         if (!allowed) {
             ci.cancel();
@@ -55,10 +60,21 @@ public abstract class HopperBlockEntityMixin {
     }
 
     private static boolean worldguard$canAccess(RegionQuery query, com.sk89q.worldedit.world.World world, BlockPos pos) {
-        com.sk89q.worldedit.util.Location loc = new com.sk89q.worldedit.util.Location(
-            world,
-            com.sk89q.worldedit.math.BlockVector3.at(pos.getX(), pos.getY(), pos.getZ()).toVector3()
-        );
-        return query.queryState(loc, (com.sk89q.worldguard.LocalPlayer) null, Flags.CHEST_ACCESS) != StateFlag.State.DENY;
+        return query.queryState(worldguard$loc(world, pos), (com.sk89q.worldguard.LocalPlayer) null, Flags.CHEST_ACCESS) != StateFlag.State.DENY;
+    }
+
+    /** Only cells holding a container matter; an empty cell across a border must not stop the hopper. */
+    private static boolean worldguard$canReach(Level level, RegionQuery query, com.sk89q.worldedit.world.World world,
+                                               BlockPos pos, com.sk89q.worldguard.protection.association.RegionAssociable hopperCause) {
+        if (!(level.getBlockEntity(pos) instanceof net.minecraft.world.Container)
+                && !(level.getBlockState(pos).getBlock() instanceof net.minecraft.world.WorldlyContainerHolder)) {
+            return true;
+        }
+        return com.sk89q.worldguard.mod.flag.FlagRules.testBuild(query.getApplicableRegions(worldguard$loc(world, pos)), hopperCause, Flags.CHEST_ACCESS);
+    }
+
+    private static com.sk89q.worldedit.util.Location worldguard$loc(com.sk89q.worldedit.world.World world, BlockPos pos) {
+        return new com.sk89q.worldedit.util.Location(world,
+            com.sk89q.worldedit.math.BlockVector3.at(pos.getX(), pos.getY(), pos.getZ()).toVector3());
     }
 }

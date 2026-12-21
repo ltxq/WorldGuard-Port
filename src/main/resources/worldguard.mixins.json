@@ -36,7 +36,8 @@
     "PlayerListMixin",
     "EntityHurtMixin",
     "HangingEntityHurtMixin",
-    "BigDripleafBlockInvoker"
+    "BigDripleafBlockInvoker",
+    "ArmorStandMixin"
   ],
   "injectors": {
     "defaultRequire": 1

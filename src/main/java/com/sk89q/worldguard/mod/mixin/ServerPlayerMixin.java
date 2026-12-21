@@ -20,6 +20,8 @@ public abstract class ServerPlayerMixin {
     @Unique private double worldguard$lastX = Double.NaN;
     @Unique private double worldguard$lastY = Double.NaN;
     @Unique private double worldguard$lastZ = Double.NaN;
+    /** The level the last position belongs to, so a portal does not mix up dimensions. */
+    @Unique private net.minecraft.server.level.ServerLevel worldguard$lastLevel;
     @Unique private boolean worldguard$autoModesApplied = false;
 
     @Inject(method = "tick", at = @At("HEAD"))
@@ -60,12 +62,14 @@ public abstract class ServerPlayerMixin {
         session.tick(localPlayer);
 
         // Check if position changed
-        if (Double.isNaN(worldguard$lastX)) {
+        if (Double.isNaN(worldguard$lastX) || worldguard$lastLevel == null || worldguard$lastLevel.getServer() != player.getServer()) {
             worldguard$lastX = player.getX();
             worldguard$lastY = player.getY();
             worldguard$lastZ = player.getZ();
+            worldguard$lastLevel = (net.minecraft.server.level.ServerLevel) player.level();
             return;
         }
+        boolean changedLevel = worldguard$lastLevel != player.level();
 
         int lastBlockX = (int) Math.floor(worldguard$lastX);
         int lastBlockY = (int) Math.floor(worldguard$lastY);
@@ -74,7 +78,7 @@ public abstract class ServerPlayerMixin {
         int currBlockY = (int) Math.floor(player.getY());
         int currBlockZ = (int) Math.floor(player.getZ());
 
-        if (lastBlockX != currBlockX || lastBlockY != currBlockY || lastBlockZ != currBlockZ) {
+        if (changedLevel || lastBlockX != currBlockX || lastBlockY != currBlockY || lastBlockZ != currBlockZ) {
             com.sk89q.worldedit.util.Location toLoc = new com.sk89q.worldedit.util.Location(
                 WorldGuardModCommon.getAdapter().adaptWorld(player.level()),
                 com.sk89q.worldedit.math.Vector3.at(player.getX(), player.getY(), player.getZ())
@@ -92,11 +96,12 @@ public abstract class ServerPlayerMixin {
             com.sk89q.worldedit.util.Location disallowedLoc = session.testMoveTo(localPlayer, toLoc, moveType);
             if (disallowedLoc != null) {
                 // Teleport back to last valid position
-                player.teleportTo((net.minecraft.server.level.ServerLevel) player.level(), worldguard$lastX, worldguard$lastY, worldguard$lastZ, java.util.EnumSet.noneOf(net.minecraft.world.entity.RelativeMovement.class), player.getYRot(), player.getXRot());
+                player.teleportTo(worldguard$lastLevel, worldguard$lastX, worldguard$lastY, worldguard$lastZ, java.util.EnumSet.noneOf(net.minecraft.world.entity.RelativeMovement.class), player.getYRot(), player.getXRot());
             } else {
                 worldguard$lastX = player.getX();
                 worldguard$lastY = player.getY();
                 worldguard$lastZ = player.getZ();
+                worldguard$lastLevel = (net.minecraft.server.level.ServerLevel) player.level();
             }
         }
     }
