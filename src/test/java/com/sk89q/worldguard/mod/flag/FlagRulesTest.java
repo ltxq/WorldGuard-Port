@@ -5,6 +5,7 @@ import com.sk89q.worldguard.domains.Association;
 import com.sk89q.worldguard.protection.ApplicableRegionSet;
 import com.sk89q.worldguard.protection.RegionResultSet;
 import com.sk89q.worldguard.protection.association.Associables;
+import com.sk89q.worldguard.protection.association.RegionOverlapAssociation;
 import com.sk89q.worldguard.protection.association.RegionAssociable;
 import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.flags.StateFlag.State;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -113,11 +115,40 @@ class FlagRulesTest {
     }
 
     @Test
-    void everyActionHasFlagsOrIsPlaceEntity() {
+    void everyActionHasFlagsOrIsBuildOnly() {
+        Set<ProtectedAction> buildOnly = Set.of(ProtectedAction.PLACE_ENTITY, ProtectedAction.DESTROY_PAINTING,
+                ProtectedAction.DESTROY_ITEM_FRAME, ProtectedAction.PISTON_MOVE);
         for (ProtectedAction a : ProtectedAction.values()) {
-            if (a != ProtectedAction.PLACE_ENTITY) {
-                assertTrue(a.flags().length > 0, a.name());
-            }
+            assertEquals(!buildOnly.contains(a), a.flags().length > 0, a.name());
         }
+    }
+
+    @Test
+    void strangerCannotBreakPaintingOrItemFrameByDefault() {
+        assertFalse(FlagRules.decide(inHome, stranger, ProtectedAction.DESTROY_PAINTING, false).allowed());
+        assertFalse(FlagRules.decide(inHome, stranger, ProtectedAction.DESTROY_ITEM_FRAME, false).allowed());
+        assertTrue(FlagRules.decide(inHome, member, ProtectedAction.DESTROY_PAINTING, false).allowed());
+    }
+
+    @Test
+    void pistonInsideSameRegionAllowed() {
+        assertTrue(FlagRules.decide(inHome, new RegionOverlapAssociation(Set.<ProtectedRegion>of(home)), ProtectedAction.PISTON_MOVE, false).allowed());
+    }
+
+    @Test
+    void pistonFromOutsideDenied() {
+        assertFalse(FlagRules.decide(inHome, new RegionOverlapAssociation(Set.<ProtectedRegion>of()), ProtectedAction.PISTON_MOVE, false).allowed());
+    }
+
+    @Test
+    void buildAllowLetsOutsidePistonIn() {
+        home.setFlag(Flags.BUILD, State.ALLOW);
+        assertTrue(FlagRules.decide(inHome, new RegionOverlapAssociation(Set.<ProtectedRegion>of()), ProtectedAction.PISTON_MOVE, false).allowed());
+    }
+
+    @Test
+    void explosionByStrangerDenied() {
+        assertFalse(FlagRules.testBuild(inHome, stranger, Flags.TNT));
+        assertTrue(FlagRules.testBuild(inHome, member, Flags.TNT));
     }
 }

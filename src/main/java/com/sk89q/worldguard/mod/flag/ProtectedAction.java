@@ -29,11 +29,13 @@ public enum ProtectedAction {
     ROTATE_ITEM_FRAME(Check.BUILD, "interact", Flags.INTERACT, Flags.ITEM_FRAME_ROTATE),
     INTERACT_ENTITY(Check.BUILD, "interact", Flags.INTERACT),
     DESTROY_VEHICLE(Check.BUILD, "vehicle_destroy", Flags.DESTROY_VEHICLE),
-    DESTROY_PAINTING(Check.BUILD, "painting_destroy", Flags.ENTITY_PAINTING_DESTROY),
-    DESTROY_ITEM_FRAME(Check.BUILD, "itemframe_destroy", Flags.ENTITY_ITEM_FRAME_DESTROY),
+    // entity-painting-destroy, entity-item-frame-destroy and pistons default to allow and are
+    // about non-player causes, so for players (and cross-border pistons) only BUILD counts.
+    DESTROY_PAINTING(Check.BUILD, "painting_destroy"),
+    DESTROY_ITEM_FRAME(Check.BUILD, "itemframe_destroy"),
     DAMAGE_ANIMAL(Check.BUILD, "damage_animals", Flags.DAMAGE_ANIMALS),
     DAMAGE_OTHER_ENTITY(Check.BUILD, "interact", Flags.INTERACT),
-    PISTON_MOVE(Check.BUILD, null, Flags.PISTONS),
+    PISTON_MOVE(Check.BUILD, null),
     ITEM_DROP(Check.STATE, "item_drop", Flags.ITEM_DROP),
     ITEM_PICKUP(Check.STATE, null, Flags.ITEM_PICKUP),
     POTION_SPLASH(Check.STATE, "potion_splash", Flags.POTION_SPLASH),

@@ -64,8 +64,8 @@ public abstract class ExplosionMixin {
                     // Si no hay regiones, la explosión está permitida por defecto
                     canExplode = true;
                 } else if (finalPlayer != null) {
-                    // Si el causante indirecto es un jugador, se chequea Flags.BUILD y el flag de explosión
-                    canExplode = query.testState(weLoc, finalPlayer, Flags.BUILD, explosionFlag);
+                    // Player-caused: membership-aware like RegionQuery#testBuild (members allowed unless the flag is deny)
+                    canExplode = com.sk89q.worldguard.mod.flag.FlagRules.testBuild(query.getApplicableRegions(weLoc), finalPlayer, explosionFlag);
                 } else {
                     // Si no hay jugador causante, sólo el flag de explosión (evitamos Flags.BUILD y testState para evitar NullPointerException)
                     canExplode = query.queryState(weLoc, null, explosionFlag) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
