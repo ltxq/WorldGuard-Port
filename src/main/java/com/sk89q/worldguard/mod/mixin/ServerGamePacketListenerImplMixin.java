@@ -33,9 +33,14 @@ public abstract class ServerGamePacketListenerImplMixin {
 
     @Shadow public ServerPlayer player;
 
-    @Inject(method = "handleSignUpdate", at = @At("HEAD"), cancellable = true)
-    private void worldguard$onHandleSignUpdate(ServerboundSignUpdatePacket packet, CallbackInfo ci) {
+    // handleSignUpdate runs on the network thread (it only filters the text, then hands off to
+    // the server thread), so reading or destroying blocks from there raced with the world tick.
+    // updateSignText is the server-thread half and still sees the original packet.
+    @Inject(method = "updateSignText", at = @At("HEAD"), cancellable = true)
+    private void worldguard$onHandleSignUpdate(ServerboundSignUpdatePacket packet, java.util.List<net.minecraft.server.network.FilteredText> filtered, CallbackInfo ci) {
         if (WorldGuardModCommon.getAdapter() == null) return;
+        // Only the front text is read by the protection check (ModSignChestProtection).
+        if (!packet.isFrontText()) return;
 
         String[] lines = packet.getLines();
         if (!"[Lock]".equalsIgnoreCase(lines[0])) return;
@@ -100,7 +105,6 @@ public abstract class ServerGamePacketListenerImplMixin {
             return;
         }
 
-        lines[0] = "[Lock]";
         this.player.sendSystemMessage(Component.literal(
             com.sk89q.worldguard.mod.WorldGuardLang.get(this.player, "chest-protection.locked")));
     }

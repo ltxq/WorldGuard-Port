@@ -93,6 +93,57 @@ public abstract class ServerPlayerGameModeMixin {
         }
     }
 
+    /**
+     * Buckets do their own ray trace (through fluids) in Item#use, reached through useItem,
+     * not useItemOn. Aiming at a water or lava surface with nothing solid behind it never
+     * reached any check, so anyone could fill or empty buckets inside a region.
+     */
+    @Inject(method = "useItem", at = @At("HEAD"), cancellable = true)
+    private void worldguard$onUseItem(ServerPlayer player, Level level, ItemStack stack, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
+        if (WorldGuardModCommon.getAdapter() == null) return;
+        boolean isBucket = stack.getItem() instanceof net.minecraft.world.item.BucketItem;
+        boolean isBoat = stack.getItem() instanceof net.minecraft.world.item.BoatItem;
+        if (!isBucket && !isBoat) return;
+
+        boolean empty = stack.is(net.minecraft.world.item.Items.BUCKET);
+        double reach = player.isCreative() ? 5.0D : 4.5D;
+        // Empty buckets and boats aim at fluids; filled buckets aim through them.
+        net.minecraft.world.phys.HitResult hit = player.pick(reach, 1.0F, empty || isBoat);
+        if (!(hit instanceof BlockHitResult blockHit) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return;
+
+        com.sk89q.worldedit.world.World world = WorldGuardModCommon.getAdapter().adaptWorld(level);
+        com.sk89q.worldguard.LocalPlayer localPlayer = WorldGuardModCommon.getAdapter().adaptPlayer(player);
+        if (WorldGuard.getInstance().getPlatform().getSessionManager().hasBypass(localPlayer, world)) return;
+
+        RegionQuery query = WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery();
+        BlockPos hitPos = blockHit.getBlockPos();
+        com.sk89q.worldedit.util.Location hitLoc = worldguard$loc(world, hitPos);
+        boolean allowed;
+        String what = "build";
+        if (isBoat) {
+            allowed = query.testState(hitLoc, localPlayer, Flags.BUILD, Flags.PLACE_VEHICLE);
+            what = "vehicle_place";
+        } else if (empty) {
+            allowed = query.testState(hitLoc, localPlayer, Flags.BUILD, Flags.BLOCK_BREAK);
+        } else {
+            // The fluid goes into the clicked block (waterlogging) or next to it.
+            com.sk89q.worldedit.util.Location sideLoc = worldguard$loc(world, hitPos.relative(blockHit.getDirection()));
+            allowed = query.testState(hitLoc, localPlayer, Flags.BUILD, Flags.BLOCK_PLACE)
+                && query.testState(sideLoc, localPlayer, Flags.BUILD, Flags.BLOCK_PLACE);
+        }
+        if (!allowed) {
+            CommonWorldGuardEvents.tellDenyMessage(player, hitLoc, localPlayer, what);
+            // Resync the inventory so the client does not keep a filled/emptied bucket or lost boat.
+            player.containerMenu.sendAllDataToRemote();
+            cir.setReturnValue(InteractionResult.FAIL);
+        }
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private static com.sk89q.worldedit.util.Location worldguard$loc(com.sk89q.worldedit.world.World world, BlockPos pos) {
+        return new com.sk89q.worldedit.util.Location(world, com.sk89q.worldedit.math.Vector3.at(pos.getX(), pos.getY(), pos.getZ()));
+    }
+
     @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
     private void onUseItemOn(ServerPlayer player, Level level, ItemStack stack, InteractionHand hand, BlockHitResult hitResult, CallbackInfoReturnable<InteractionResult> cir) {
         if (WorldGuardModCommon.getAdapter() == null) return;
@@ -212,8 +263,8 @@ public abstract class ServerPlayerGameModeMixin {
         }
 
         // Vehicle place check
-        String itemName = stack.getItem().getClass().getName();
-        boolean isVehicleItem = itemName.contains("Minecart") || itemName.contains("Boat");
+        boolean isVehicleItem = stack.getItem() instanceof net.minecraft.world.item.MinecartItem
+            || stack.getItem() instanceof net.minecraft.world.item.BoatItem;
         if (isVehicleItem) {
             boolean allowedVehicle = query.testState(wePlaceLoc, localPlayer, Flags.BUILD, Flags.PLACE_VEHICLE);
             if (!allowedVehicle) {

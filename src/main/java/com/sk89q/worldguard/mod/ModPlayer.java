@@ -32,9 +32,26 @@ public class ModPlayer implements LocalPlayer {
     // auditoría, hallazgo M4). Minecraft vanilla no tiene un concepto de clima/hora por
     // jugador: se simula enviando los paquetes de clima/hora solo a la conexión de este
     // jugador, sin tocar el estado real del ServerLevel (el mismo truco que usa Bukkit).
-    private WeatherType worldguard$weatherOverride;
-    private boolean worldguard$timeRelative = true;
-    private long worldguard$timeOffset = 0;
+    //
+    // A new ModPlayer is made for every adaptPlayer() call, so this state can not live in
+    // fields of this object (it was lost straight away and getPlayerWeather()/
+    // isPlayerTimeRelative() never saw what had been set). Keep it per player UUID instead.
+    private static final class ClientOverrides {
+        volatile WeatherType weather;
+        volatile boolean timeRelative = true;
+        volatile long timeOffset = 0;
+    }
+
+    private static final java.util.Map<UUID, ClientOverrides> OVERRIDES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Forget the weather/time override of a player who left. */
+    public static void forget(UUID playerId) {
+        OVERRIDES.remove(playerId);
+    }
+
+    private ClientOverrides overrides() {
+        return OVERRIDES.computeIfAbsent(mcPlayer.getUUID(), id -> new ClientOverrides());
+    }
 
     public ModPlayer(ServerPlayer mcPlayer, com.sk89q.worldedit.entity.Player wePlayer) {
         this.mcPlayer = mcPlayer;
@@ -117,11 +134,7 @@ public class ModPlayer implements LocalPlayer {
 
     @Override
     public void setSaturation(double saturation) {
-        // En 1.21.1, FoodData tiene saturationLevel pero no setSaturation directo,
-        // se maneja a través de comer o modificando el campo por accesores si existiera
-        // o llamando a eat con saturación.
-        // Implementación segura básica:
-        // mcPlayer.getFoodData().eat((int)getFoodLevel(), (float)saturation);
+        mcPlayer.getFoodData().setSaturation((float) saturation);
     }
 
     @Override
@@ -131,13 +144,19 @@ public class ModPlayer implements LocalPlayer {
 
     @Override
     public void setExhaustion(float exhaustion) {
-        // No-op seguro en vanilla
+        // FoodData#addExhaustion clamps to [.., 40]; add the difference to reach the target.
+        net.minecraft.world.food.FoodData food = mcPlayer.getFoodData();
+        food.addExhaustion(exhaustion - food.getExhaustionLevel());
     }
 
     @Override
     public WeatherType getPlayerWeather() {
-        if (worldguard$weatherOverride != null) {
-            return worldguard$weatherOverride;
+        WeatherType override = overrides().weather;
+        if (override != null) {
+            return override;
+        }
+        if (mcPlayer.level().isThundering()) {
+            return com.sk89q.worldedit.world.weather.WeatherTypes.THUNDER_STORM;
         }
         return mcPlayer.level().isRaining()
             ? com.sk89q.worldedit.world.weather.WeatherTypes.RAIN
@@ -146,50 +165,81 @@ public class ModPlayer implements LocalPlayer {
 
     @Override
     public void setPlayerWeather(WeatherType weatherType) {
-        this.worldguard$weatherOverride = weatherType;
-        boolean rain = weatherType == com.sk89q.worldedit.world.weather.WeatherTypes.RAIN
-            || weatherType == com.sk89q.worldedit.world.weather.WeatherTypes.THUNDER_STORM;
-        net.minecraft.network.protocol.game.ClientboundGameEventPacket.Type type = rain
-            ? net.minecraft.network.protocol.game.ClientboundGameEventPacket.START_RAINING
-            : net.minecraft.network.protocol.game.ClientboundGameEventPacket.STOP_RAINING;
-        mcPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(type, 0.0f));
+        overrides().weather = weatherType;
+        boolean thunder = weatherType == com.sk89q.worldedit.world.weather.WeatherTypes.THUNDER_STORM;
+        boolean rain = thunder || weatherType == com.sk89q.worldedit.world.weather.WeatherTypes.RAIN;
+        sendWeather(rain, rain ? 1.0f : 0.0f, thunder ? 1.0f : 0.0f);
     }
 
     @Override
     public void resetPlayerWeather() {
-        this.worldguard$weatherOverride = null;
-        boolean actuallyRaining = mcPlayer.level().isRaining();
-        net.minecraft.network.protocol.game.ClientboundGameEventPacket.Type type = actuallyRaining
+        overrides().weather = null;
+        net.minecraft.world.level.Level level = mcPlayer.level();
+        sendWeather(level.isRaining(), level.getRainLevel(1.0f), level.getThunderLevel(1.0f));
+    }
+
+    /**
+     * START_RAINING alone only flips a flag on the client; the rain and thunder strength stay
+     * at 0 until RAIN_LEVEL_CHANGE / THUNDER_LEVEL_CHANGE arrive, so nothing was visible.
+     * Same packets PlayerList#sendLevelInfo sends.
+     */
+    private void sendWeather(boolean raining, float rainLevel, float thunderLevel) {
+        net.minecraft.server.network.ServerGamePacketListenerImpl connection = mcPlayer.connection;
+        connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(raining
             ? net.minecraft.network.protocol.game.ClientboundGameEventPacket.START_RAINING
-            : net.minecraft.network.protocol.game.ClientboundGameEventPacket.STOP_RAINING;
-        mcPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(type, 0.0f));
+            : net.minecraft.network.protocol.game.ClientboundGameEventPacket.STOP_RAINING, 0.0f));
+        connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(
+            net.minecraft.network.protocol.game.ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, rainLevel));
+        connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(
+            net.minecraft.network.protocol.game.ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, thunderLevel));
     }
 
     @Override
     public boolean isPlayerTimeRelative() {
-        return worldguard$timeRelative;
+        return overrides().timeRelative;
     }
 
     @Override
     public long getPlayerTimeOffset() {
-        return worldguard$timeOffset;
+        return overrides().timeOffset;
     }
 
     @Override
     public void setPlayerTime(long time, boolean relative) {
-        this.worldguard$timeRelative = relative;
-        this.worldguard$timeOffset = time;
-        long dayTime = relative ? (mcPlayer.level().getDayTime() + time) : time;
-        mcPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTimePacket(
-            mcPlayer.level().getGameTime(), dayTime, false));
+        ClientOverrides o = overrides();
+        o.timeRelative = relative;
+        o.timeOffset = time;
+        sendTime(o);
     }
 
     @Override
     public void resetPlayerTime() {
-        this.worldguard$timeRelative = true;
-        this.worldguard$timeOffset = 0;
+        ClientOverrides o = overrides();
+        o.timeRelative = true;
+        o.timeOffset = 0;
+        sendTime(o);
+    }
+
+    private void sendTime(ClientOverrides o) {
+        net.minecraft.world.level.Level level = mcPlayer.level();
+        boolean cycle = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
+        long dayTime = o.timeRelative ? level.getDayTime() + o.timeOffset : o.timeOffset;
+        // Relative time keeps moving with the world; a fixed time is frozen on the client.
         mcPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTimePacket(
-            mcPlayer.level().getGameTime(), mcPlayer.level().getDayTime(), true));
+            level.getGameTime(), dayTime, o.timeRelative && cycle));
+    }
+
+    /**
+     * The server sends every player the real world time each second (and weather when it
+     * changes), which wiped a time-lock after at most 20 ticks. Call once per second, after
+     * that broadcast, to put an active override back.
+     */
+    public static void resendOverrides(ServerPlayer player) {
+        ClientOverrides o = OVERRIDES.get(player.getUUID());
+        if (o == null || (o.timeRelative && o.timeOffset == 0)) {
+            return;
+        }
+        new ModPlayer(player, null).sendTime(o);
     }
 
     @Override
@@ -209,7 +259,9 @@ public class ModPlayer implements LocalPlayer {
 
     @Override
     public void sendTitle(String title, String subtitle) {
-        // Enviar título en 1.21.1
+        // Explicit fade/stay times (vanilla defaults): otherwise the client reuses whatever
+        // times a previous /title or mod left behind, which can be 0 (title never shows).
+        mcPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(10, 70, 20));
         mcPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.literal(title)));
         mcPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(Component.literal(subtitle)));
     }

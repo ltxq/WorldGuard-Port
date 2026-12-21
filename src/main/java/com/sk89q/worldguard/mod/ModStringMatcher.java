@@ -27,10 +27,10 @@ public class ModStringMatcher implements StringMatcher {
     @Override
     public List<LocalPlayer> matchPlayerNames(String filter) {
         List<LocalPlayer> matched = new ArrayList<>();
-        if (WorldGuardModCommon.getServer() != null && WorldGuardModCommon.getAdapter() != null) {
+        if (WorldGuardModCommon.getServer() != null && WorldGuardModCommon.getAdapterUnchecked() != null) {
             WorldGuardModCommon.getServer().getPlayerList().getPlayers().forEach(player -> {
                 if (player.getName().getString().toLowerCase().startsWith(filter.toLowerCase())) {
-                    matched.add(WorldGuardModCommon.getAdapter().adaptPlayer(player));
+                    matched.add(WorldGuardModCommon.getAdapterUnchecked().adaptPlayer(player));
                 }
             });
         }
@@ -45,8 +45,8 @@ public class ModStringMatcher implements StringMatcher {
     @Override
     public Actor matchPlayerOrConsole(Actor sender, String filter) throws CommandException {
         if (filter.equalsIgnoreCase("#console") || filter.equalsIgnoreCase("!")) {
-            if (WorldGuardModCommon.getServer() != null && WorldGuardModCommon.getAdapter() != null) {
-                return WorldGuardModCommon.getAdapter().adaptCommandSource(WorldGuardModCommon.getServer().createCommandSourceStack());
+            if (WorldGuardModCommon.getServer() != null && WorldGuardModCommon.getAdapterUnchecked() != null) {
+                return WorldGuardModCommon.getAdapterUnchecked().adaptCommandSource(WorldGuardModCommon.getServer().createCommandSourceStack());
             }
             throw new CommandException("Server console is not available.");
         }

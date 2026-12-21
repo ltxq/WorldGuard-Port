@@ -20,6 +20,7 @@ public abstract class ServerPlayerMixin implements com.sk89q.worldguard.mod.Lang
     @Unique private double worldguard$lastX = Double.NaN;
     @Unique private double worldguard$lastY = Double.NaN;
     @Unique private double worldguard$lastZ = Double.NaN;
+    @Unique private net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> worldguard$lastDimension = null;
     @Unique private boolean worldguard$autoModesApplied = false;
     @Unique private String worldguard$language = null;
 
@@ -71,8 +72,16 @@ public abstract class ServerPlayerMixin implements com.sk89q.worldguard.mod.Lang
         // Tick session
         session.tick(localPlayer);
 
-        // Check if position changed
-        if (Double.isNaN(worldguard$lastX)) {
+        // Vanilla re-sends the real world time every second; put a time-lock back after it.
+        if (player.server.getTickCount() % 20 == 0) {
+            com.sk89q.worldguard.mod.ModPlayer.resendOverrides(player);
+        }
+
+        // Check if position changed. The last position belongs to one dimension: after a
+        // dimension change, sending the player "back" to it would put them at those
+        // coordinates in the new dimension (void, lava, inside blocks). Start over instead.
+        if (Double.isNaN(worldguard$lastX) || worldguard$lastDimension != player.level().dimension()) {
+            worldguard$lastDimension = player.level().dimension();
             worldguard$lastX = player.getX();
             worldguard$lastY = player.getY();
             worldguard$lastZ = player.getZ();
@@ -93,7 +102,14 @@ public abstract class ServerPlayerMixin implements com.sk89q.worldguard.mod.Lang
             );
 
             MoveType moveType = MoveType.MOVE;
-            if (player.isFallFlying()) {
+            double dx = player.getX() - worldguard$lastX;
+            double dy = player.getY() - worldguard$lastY;
+            double dz = player.getZ() - worldguard$lastZ;
+            if (dx * dx + dy * dy + dz * dz > 100.0) {
+                // More than 10 blocks in one tick: a teleport (ender pearl, /tp, //jumpto...),
+                // so exit-via-teleport and the teleport rules of the core apply.
+                moveType = MoveType.TELEPORT;
+            } else if (player.isFallFlying()) {
                 moveType = MoveType.GLIDE;
             } else if (player.isSwimming()) {
                 moveType = MoveType.SWIM;

@@ -24,7 +24,8 @@
     "LivingEntityEffectMixin",
     "HopperBlockEntityMixin",
     "ServerGamePacketListenerImplMixin",
-    "FrostWalkerMixin"
+    "FrostWalkerMixin",
+    "CropGrowthExtraMixin"
   ],
   "injectors": {
     "defaultRequire": 1

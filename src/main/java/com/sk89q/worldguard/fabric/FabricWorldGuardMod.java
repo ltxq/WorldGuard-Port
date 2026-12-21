@@ -62,7 +62,10 @@ public class FabricWorldGuardMod implements ModInitializer {
         // WorldGuard ran before WorldEdit and crashed the server with "Currently invalid".
         // Separate phases make WorldGuard start after, and stop before, everything else.
         ServerLifecycleEvents.SERVER_STARTED.addPhaseOrdering(Event.DEFAULT_PHASE, AFTER_WORLDEDIT);
-        ServerLifecycleEvents.SERVER_STARTED.register(AFTER_WORLDEDIT, server -> WorldGuard.getInstance().setup());
+        ServerLifecycleEvents.SERVER_STARTED.register(AFTER_WORLDEDIT, server -> {
+            WorldGuard.getInstance().setup();
+            WorldGuardModCommon.setReady(true);
+        });
 
         // Dev check: -Dworldguard.mixinAudit=true loads every mixin target now so a broken
         // injection shows up at startup instead of the first time that class is used.
@@ -72,6 +75,7 @@ public class FabricWorldGuardMod implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STOPPING.addPhaseOrdering(BEFORE_WORLDEDIT, Event.DEFAULT_PHASE);
         ServerLifecycleEvents.SERVER_STOPPING.register(BEFORE_WORLDEDIT, server -> {
+            WorldGuardModCommon.setReady(false);
             WorldGuard.getInstance().disable();
             WorldGuardModCommon.setServer(null);
         });
@@ -92,6 +96,9 @@ public class FabricWorldGuardMod implements ModInitializer {
             ServerLifecycleEvents.SERVER_STOPPED.register(server -> cancelWorldEditProgressTimer());
         }
 
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+            com.sk89q.worldguard.mod.CommonWorldGuardEvents.forgetPlayer(handler.getPlayer().getUUID()));
+
         // Registrar comandos en Brigadier (el árbol de comandos es común a Fabric/NeoForge)
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             WorldGuardModCommon.registerAllCommands(dispatcher));
@@ -108,7 +115,8 @@ public class FabricWorldGuardMod implements ModInitializer {
                 timer.cancel();
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
-            LOGGER.debug("Could not stop WorldEdit's progress timer", e);
+            // Warn: if this breaks (WorldEdit changed that class), a dedicated server hangs after /stop again.
+            LOGGER.warn("Could not stop WorldEdit's progress timer (WorldEdit version changed?); the server may not exit after /stop", e);
         }
     }
 }
