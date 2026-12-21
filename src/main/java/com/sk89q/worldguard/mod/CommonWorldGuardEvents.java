@@ -155,6 +155,12 @@ public class CommonWorldGuardEvents {
             localAttacker = WorldGuardModCommon.getAdapter().adaptPlayer(playerAttacker);
         }
 
+        // firework-damage: fireworks do not hurt anything where the flag is deny.
+        if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.FireworkRocketEntity
+                && query.queryState(targetLoc, null, Flags.FIREWORK_DAMAGE) == StateFlag.State.DENY) {
+            return false;
+        }
+
         // 1. Invencibilidad del defensor
         if (target instanceof ServerPlayer) {
             ServerPlayer defender = (ServerPlayer) target;
@@ -320,7 +326,7 @@ public class CommonWorldGuardEvents {
         com.sk89q.worldguard.config.WorldConfiguration wcfg = getWorldConfig(level);
 
         if (entity instanceof net.minecraft.world.entity.ExperienceOrb) {
-            return !wcfg.disableExpDrops;
+            return !wcfg.disableExpDrops && query.queryState(loc, null, Flags.EXP_DROPS) != StateFlag.State.DENY;
         }
 
         if (entity instanceof LightningBolt) {

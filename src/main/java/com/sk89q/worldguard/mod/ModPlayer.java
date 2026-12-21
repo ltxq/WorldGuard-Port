@@ -322,15 +322,15 @@ public class ModPlayer implements LocalPlayer {
     @Override
     public String getName() { return wePlayer.getName(); }
     @Override
-    public void printRaw(String msg) { wePlayer.printRaw(msg); }
+    public void printRaw(String msg) { wePlayer.printRaw(CoreMessageTranslator.forBuild().translate(msg)); }
     @Override
-    public void print(String msg) { wePlayer.print(msg); }
+    public void print(String msg) { wePlayer.print(CoreMessageTranslator.forBuild().translate(msg)); }
     @Override
-    public void printDebug(String msg) { wePlayer.printDebug(msg); }
+    public void printDebug(String msg) { wePlayer.printDebug(CoreMessageTranslator.forBuild().translate(msg)); }
     @Override
-    public void printError(String msg) { wePlayer.printError(msg); }
+    public void printError(String msg) { wePlayer.printError(CoreMessageTranslator.forBuild().translate(msg)); }
     @Override
-    public void print(com.sk89q.worldedit.util.formatting.text.Component msg) { wePlayer.print(msg); }
+    public void print(com.sk89q.worldedit.util.formatting.text.Component msg) { wePlayer.print(CoreMessageTranslator.forBuild().translate(msg)); }
     @Override
     public boolean hasPermission(String perm) {
         // op-permissions de config.yml (auditoría, interruptores nicho): si está en true (el
