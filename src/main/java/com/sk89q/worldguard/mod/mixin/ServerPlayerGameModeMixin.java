@@ -1,11 +1,10 @@
 package com.sk89q.worldguard.mod.mixin;
 
 import com.sk89q.worldguard.WorldGuard;
-import com.sk89q.worldguard.protection.flags.Flags;
-import com.sk89q.worldguard.protection.regions.RegionContainer;
-import com.sk89q.worldguard.protection.regions.RegionQuery;
 import com.sk89q.worldguard.mod.CommonWorldGuardEvents;
 import com.sk89q.worldguard.mod.WorldGuardModCommon;
+import com.sk89q.worldguard.mod.flag.FlagGate;
+import com.sk89q.worldguard.mod.flag.ProtectedAction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
@@ -59,21 +58,7 @@ public abstract class ServerPlayerGameModeMixin {
             return;
         }
 
-        // Chequear bypass (ej. si es OP o tiene bypass de región)
-        boolean hasBypass = WorldGuard.getInstance().getPlatform().getSessionManager().hasBypass(localPlayer, world);
-        if (hasBypass) return;
-
-        // Comprobar la protección de la región en la posición del bloque
-        com.sk89q.worldedit.util.Location weLoc = new com.sk89q.worldedit.util.Location(
-            world,
-            com.sk89q.worldedit.math.BlockVector3.at(pos.getX(), pos.getY(), pos.getZ()).toVector3()
-        );
-
-        RegionContainer container = WorldGuard.getInstance().getPlatform().getRegionContainer();
-        RegionQuery query = container.createQuery();
-
-        if (!query.testState(weLoc, localPlayer, Flags.BUILD, Flags.BLOCK_BREAK)) {
-            CommonWorldGuardEvents.tellDenyMessage(this.player, weLoc, localPlayer, "break");
+        if (!FlagGate.check(this.player, this.level, pos, ProtectedAction.BLOCK_BREAK)) {
             cir.setReturnValue(false);
         }
     }
@@ -136,107 +121,56 @@ public abstract class ServerPlayerGameModeMixin {
             return;
         }
 
-        // Chequear bypass
-        boolean hasBypass = WorldGuard.getInstance().getPlatform().getSessionManager().hasBypass(localPlayer, world);
-        if (hasBypass) return;
+        boolean isPlacingItem = stack.getItem() instanceof net.minecraft.world.item.BlockItem
+            || stack.getItem() instanceof net.minecraft.world.item.BucketItem;
 
-        com.sk89q.worldedit.util.Location weLoc = new com.sk89q.worldedit.util.Location(
-            world, 
-            com.sk89q.worldedit.math.BlockVector3.at(pos.getX(), pos.getY(), pos.getZ()).toVector3()
-        );
-        com.sk89q.worldedit.util.Location wePlaceLoc = new com.sk89q.worldedit.util.Location(
-            world, 
-            com.sk89q.worldedit.math.BlockVector3.at(placePos.getX(), placePos.getY(), placePos.getZ()).toVector3()
-        );
-
-        RegionContainer container = WorldGuard.getInstance().getPlatform().getRegionContainer();
-        RegionQuery query = container.createQuery();
-
-        // 1. Determinar el/los flag(s) de interacción adecuados según el tipo de bloque.
-        // El original combina INTERACT con un flag específico para camas, anclas de respawn,
-        // TNT y bloques de tipo "USE" (auditoría, hallazgo M3) — no basta con el flag
-        // específico solo.
-        net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
-        net.minecraft.world.level.block.Block block = state.getBlock();
-        com.sk89q.worldguard.protection.flags.StateFlag[] interactFlags = {Flags.INTERACT};
-        if (block instanceof net.minecraft.world.level.block.ChestBlock
-            || block instanceof net.minecraft.world.level.block.EnderChestBlock
-            || block instanceof net.minecraft.world.level.block.AbstractFurnaceBlock
-            || block instanceof net.minecraft.world.level.block.DispenserBlock
-            || block instanceof net.minecraft.world.level.block.HopperBlock
-            || block instanceof net.minecraft.world.level.block.BarrelBlock
-            || block instanceof net.minecraft.world.level.block.ShulkerBoxBlock
-            || block instanceof net.minecraft.world.level.block.BrewingStandBlock) {
-            interactFlags = new com.sk89q.worldguard.protection.flags.StateFlag[]{Flags.CHEST_ACCESS};
-        } else if (block instanceof net.minecraft.world.level.block.AnvilBlock) {
-            interactFlags = new com.sk89q.worldguard.protection.flags.StateFlag[]{Flags.USE_ANVIL};
-        } else if (block instanceof net.minecraft.world.level.block.BedBlock) {
-            interactFlags = new com.sk89q.worldguard.protection.flags.StateFlag[]{Flags.INTERACT, Flags.SLEEP};
-        } else if (block instanceof net.minecraft.world.level.block.RespawnAnchorBlock) {
-            interactFlags = new com.sk89q.worldguard.protection.flags.StateFlag[]{Flags.INTERACT, Flags.RESPAWN_ANCHORS};
-        } else if (block instanceof net.minecraft.world.level.block.TntBlock) {
-            interactFlags = new com.sk89q.worldguard.protection.flags.StateFlag[]{Flags.INTERACT, Flags.TNT};
-        } else if (block instanceof net.minecraft.world.level.block.DoorBlock
-            || block instanceof net.minecraft.world.level.block.TrapDoorBlock
-            || block instanceof net.minecraft.world.level.block.FenceGateBlock
-            || block instanceof net.minecraft.world.level.block.LeverBlock
-            || block instanceof net.minecraft.world.level.block.ButtonBlock
-            || block instanceof net.minecraft.world.level.block.RepeaterBlock
-            || block instanceof net.minecraft.world.level.block.ComparatorBlock
-            || block instanceof net.minecraft.world.level.block.LecternBlock) {
-            interactFlags = new com.sk89q.worldguard.protection.flags.StateFlag[]{Flags.INTERACT, Flags.USE};
+        // 1. Using the clicked block. Membership-aware like RegionProtectionListener#onUseBlock
+        // on Bukkit: members may, non-members may not unless the specific flag is allow.
+        ProtectedAction useAction = worldguard$useAction(level, pos);
+        if (useAction != null || !isPlacingItem) {
+            ProtectedAction action = useAction != null ? useAction : ProtectedAction.INTERACT_BLOCK;
+            if (!FlagGate.check(player, level, pos, action)) {
+                cir.setReturnValue(InteractionResult.FAIL);
+                return;
+            }
         }
 
-        // Chequear interact (click derecho al bloque)
-        boolean canInteract = query.testState(weLoc, localPlayer, interactFlags);
-        if (!canInteract) {
-            CommonWorldGuardEvents.tellDenyMessage(player, weLoc, localPlayer, "interact");
-            cir.setReturnValue(InteractionResult.FAIL);
-            return;
-        }
-
-        // Lighter check: combina el interruptor duro ignition.block-lighter (con permiso de
-        // override, igual que WorldGuardBlockListener#onBlockIgnite) con el flag de región.
+        // 2. Lighters: hard switch ignition.block-lighter (with override permission, like
+        // WorldGuardBlockListener#onBlockIgnite) plus block-place + lighter at the fire spot.
         boolean isLighter = stack.getItem() == net.minecraft.world.item.Items.FLINT_AND_STEEL
             || stack.getItem() == net.minecraft.world.item.Items.FIRE_CHARGE;
         if (isLighter) {
             com.sk89q.worldguard.config.WorldConfiguration wcfg =
                 WorldGuard.getInstance().getPlatform().getGlobalStateManager().get(world);
-            boolean blockedByToggle = wcfg.blockLighter && !localPlayer.hasPermission("worldguard.override.lighter");
-            boolean allowedLighter = !blockedByToggle && query.testState(wePlaceLoc, localPlayer, Flags.LIGHTER);
-            if (!allowedLighter) {
-                CommonWorldGuardEvents.tellDenyMessage(player, wePlaceLoc, localPlayer, "lighter");
+            if (wcfg.blockLighter && !localPlayer.hasPermission("worldguard.override.lighter")) {
+                CommonWorldGuardEvents.tellDenyMessage(player, worldguard$loc(world, placePos), localPlayer, "lighter");
+                cir.setReturnValue(InteractionResult.FAIL);
+                return;
+            }
+            if (!FlagGate.check(player, level, placePos, ProtectedAction.LIGHTER)) {
                 cir.setReturnValue(InteractionResult.FAIL);
                 return;
             }
         }
 
-        // Vehicle place check
+        // 3. Vehicles
         String itemName = stack.getItem().getClass().getName();
         boolean isVehicleItem = itemName.contains("Minecart") || itemName.contains("Boat");
-        if (isVehicleItem) {
-            boolean allowedVehicle = query.testState(wePlaceLoc, localPlayer, Flags.BUILD, Flags.PLACE_VEHICLE);
-            if (!allowedVehicle) {
-                CommonWorldGuardEvents.tellDenyMessage(player, wePlaceLoc, localPlayer, "vehicle_place");
-                cir.setReturnValue(InteractionResult.FAIL);
-                return;
-            }
+        if (isVehicleItem && !FlagGate.check(player, level, placePos, ProtectedAction.PLACE_VEHICLE)) {
+            cir.setReturnValue(InteractionResult.FAIL);
+            return;
         }
 
-        // Colocación de entidades "colgantes" y otras entidades vía useOn (marcos de ítem,
-        // cuadros, soportes de armadura, cristales de End). Sin este chequeo, destruirlas
-        // exigía permiso (ver canDamage) pero colocarlas no exigía ninguno.
+        // 4. Hanging entities, armor stands and end crystals placed through useOn.
         boolean isEntityPlacementItem = stack.getItem() instanceof net.minecraft.world.item.HangingEntityItem
             || stack.getItem() instanceof net.minecraft.world.item.ArmorStandItem
             || stack.getItem() instanceof net.minecraft.world.item.EndCrystalItem;
-        if (isEntityPlacementItem) {
-            boolean canPlaceEntity = query.testState(wePlaceLoc, localPlayer, Flags.BUILD);
-            if (!canPlaceEntity) {
-                CommonWorldGuardEvents.tellDenyMessage(player, wePlaceLoc, localPlayer, "entity_place");
-                cir.setReturnValue(InteractionResult.FAIL);
-                return;
-            }
+        if (isEntityPlacementItem && !FlagGate.check(player, level, placePos, ProtectedAction.PLACE_ENTITY)) {
+            cir.setReturnValue(InteractionResult.FAIL);
+            return;
         }
+
+        com.sk89q.worldedit.util.Location wePlaceLoc = worldguard$loc(world, placePos);
 
         // Protección de cofres por cartel [Lock] (interruptor nicho pendiente de la auditoría):
         // impide colocar un cofre/horno/dispensador/dropper en el hueco que un cartel [Lock]
@@ -259,18 +193,61 @@ public abstract class ServerPlayerGameModeMixin {
             }
         }
 
-        // Chequear place (colocación): limitado a ítems que realmente colocan un bloque
-        // (BlockItem) o un fluido (BucketItem, p.ej. agua/lava). Antes se exigía BUILD para
-        // CUALQUIER ítem no vacío usado sobre un bloque (comer, beber pociones, abonar, etc.),
-        // lo que bloqueaba de más interacciones legítimas que no colocan nada.
-        boolean isPlacingItem = stack.getItem() instanceof net.minecraft.world.item.BlockItem
-            || stack.getItem() instanceof net.minecraft.world.item.BucketItem;
-        if (isPlacingItem) {
-            boolean canPlace = query.testState(wePlaceLoc, localPlayer, Flags.BUILD, Flags.BLOCK_PLACE);
-            if (!canPlace) {
-                CommonWorldGuardEvents.tellDenyMessage(player, wePlaceLoc, localPlayer, "build");
-                cir.setReturnValue(InteractionResult.FAIL);
-            }
+        // 5. Placing a block or a fluid.
+        if (isPlacingItem && !FlagGate.check(player, level, placePos, ProtectedAction.BLOCK_PLACE)) {
+            cir.setReturnValue(InteractionResult.FAIL);
         }
+    }
+
+    /**
+     * The protected action for right-clicking the block at pos, or null for a block that does
+     * nothing when used (so placing a block against it is only a placement).
+     */
+    @org.spongepowered.asm.mixin.Unique
+    private static ProtectedAction worldguard$useAction(Level level, BlockPos pos) {
+        net.minecraft.world.level.block.Block block = level.getBlockState(pos).getBlock();
+        net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (blockEntity instanceof net.minecraft.world.Container
+            || blockEntity instanceof net.minecraft.world.MenuProvider
+            || block instanceof net.minecraft.world.level.block.EnderChestBlock) {
+            return ProtectedAction.USE_CONTAINER;
+        }
+        if (block instanceof net.minecraft.world.level.block.BedBlock) return ProtectedAction.USE_BED;
+        if (block instanceof net.minecraft.world.level.block.RespawnAnchorBlock) return ProtectedAction.USE_RESPAWN_ANCHOR;
+        if (block instanceof net.minecraft.world.level.block.TntBlock) return ProtectedAction.USE_TNT;
+        if (block instanceof net.minecraft.world.level.block.AnvilBlock) return ProtectedAction.USE_ANVIL;
+        if (block instanceof net.minecraft.world.level.block.DoorBlock
+            || block instanceof net.minecraft.world.level.block.TrapDoorBlock
+            || block instanceof net.minecraft.world.level.block.FenceGateBlock
+            || block instanceof net.minecraft.world.level.block.LeverBlock
+            || block instanceof net.minecraft.world.level.block.ButtonBlock
+            || block instanceof net.minecraft.world.level.block.PressurePlateBlock) {
+            return ProtectedAction.USE_BLOCK;
+        }
+        if (block instanceof net.minecraft.world.level.block.RepeaterBlock
+            || block instanceof net.minecraft.world.level.block.ComparatorBlock
+            || block instanceof net.minecraft.world.level.block.CraftingTableBlock
+            || block instanceof net.minecraft.world.level.block.NoteBlock
+            || block instanceof net.minecraft.world.level.block.CakeBlock
+            || block instanceof net.minecraft.world.level.block.CandleBlock
+            || block instanceof net.minecraft.world.level.block.CampfireBlock
+            || block instanceof net.minecraft.world.level.block.ComposterBlock
+            || block instanceof net.minecraft.world.level.block.CauldronBlock
+            || block instanceof net.minecraft.world.level.block.AbstractCauldronBlock
+            || block instanceof net.minecraft.world.level.block.FlowerPotBlock
+            || block instanceof net.minecraft.world.level.block.DaylightDetectorBlock
+            || block instanceof net.minecraft.world.level.block.BellBlock
+            || block instanceof net.minecraft.world.level.block.JukeboxBlock
+            || block instanceof net.minecraft.world.level.block.ChiseledBookShelfBlock
+            || block instanceof net.minecraft.world.level.block.DecoratedPotBlock) {
+            return ProtectedAction.INTERACT_BLOCK;
+        }
+        return null;
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private static com.sk89q.worldedit.util.Location worldguard$loc(com.sk89q.worldedit.world.World world, BlockPos pos) {
+        return new com.sk89q.worldedit.util.Location(world,
+            com.sk89q.worldedit.math.BlockVector3.at(pos.getX(), pos.getY(), pos.getZ()).toVector3());
     }
 }
