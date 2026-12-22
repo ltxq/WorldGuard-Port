@@ -36,6 +36,8 @@ public enum ProtectedAction {
     DAMAGE_ANIMAL(Check.BUILD, "damage_animals", Flags.DAMAGE_ANIMALS),
     DAMAGE_OTHER_ENTITY(Check.BUILD, "interact", Flags.INTERACT),
     PISTON_MOVE(Check.BUILD, null),
+    // Pressure plates, tripwire and buttons hit by an arrow: like USE_BLOCK without a message.
+    STEP_ON_BLOCK(Check.BUILD, null, Flags.INTERACT, Flags.USE),
     // Farmland: members only by default, like Bukkit (no message, it fires while walking).
     TRAMPLE_BLOCKS(Check.BUILD, null, Flags.TRAMPLE_BLOCKS),
     // Membership-aware like Bukkit, which checks each affected entity; here at the impact spot.

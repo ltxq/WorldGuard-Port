@@ -245,4 +245,26 @@ class FlagRulesTest {
         home.setFlag(Flags.TRAMPLE_BLOCKS, State.ALLOW);
         assertTrue(FlagRules.decide(inHome, stranger, ProtectedAction.TRAMPLE_BLOCKS, false).allowed());
     }
+
+    @Test
+    void witherFromOutsideCannotBreakBlocksInARegion() {
+        assertFalse(FlagRules.testWither(inHome, new RegionOverlapAssociation(Set.<ProtectedRegion>of())));
+        assertTrue(FlagRules.testWither(wilderness, new RegionOverlapAssociation(Set.<ProtectedRegion>of())));
+    }
+
+    @Test
+    void witherInsideARegionFollowsWitherDamage() {
+        RegionAssociable inside = new RegionOverlapAssociation(Set.<ProtectedRegion>of(home));
+        assertTrue(FlagRules.testWither(inHome, inside));
+        home.setFlag(Flags.WITHER_DAMAGE, State.DENY);
+        assertFalse(FlagRules.testWither(inHome, inside));
+    }
+
+    @Test
+    void strangerCannotStepOnPlatesUnlessUseIsAllowed() {
+        assertFalse(FlagRules.decide(inHome, stranger, ProtectedAction.STEP_ON_BLOCK, false).allowed());
+        assertTrue(FlagRules.decide(inHome, member, ProtectedAction.STEP_ON_BLOCK, false).allowed());
+        home.setFlag(Flags.USE, State.ALLOW);
+        assertTrue(FlagRules.decide(inHome, stranger, ProtectedAction.STEP_ON_BLOCK, false).allowed());
+    }
 }

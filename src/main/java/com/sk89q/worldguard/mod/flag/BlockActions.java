@@ -5,7 +5,7 @@ import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
 
-/** Which protected action right-clicking a block is. */
+/** Which protected action using or shooting a block is. */
 public final class BlockActions {
     private BlockActions() {}
 
@@ -59,5 +59,26 @@ public final class BlockActions {
             return ProtectedAction.INTERACT_BLOCK;
         }
         return null;
+    }
+
+    /** The protected action for shooting a block, or null if the projectile does nothing to it. */
+    @Nullable
+    public static ProtectedAction projectileAction(net.minecraft.world.level.block.Block block, boolean burning) {
+        if (block instanceof net.minecraft.world.level.block.TntBlock) {
+            return burning ? ProtectedAction.USE_TNT : null;
+        }
+        if (block instanceof net.minecraft.world.level.block.CampfireBlock
+            || block instanceof net.minecraft.world.level.block.AbstractCandleBlock) {
+            return burning ? ProtectedAction.LIGHTER : null;
+        }
+        if (block instanceof net.minecraft.world.level.block.ChorusFlowerBlock
+            || block instanceof net.minecraft.world.level.block.PointedDripstoneBlock) {
+            return ProtectedAction.BLOCK_BREAK;
+        }
+        if (block instanceof net.minecraft.world.level.block.TargetBlock
+            || block instanceof net.minecraft.world.level.block.BellBlock) {
+            return ProtectedAction.USE_BLOCK;
+        }
+        return block instanceof net.minecraft.world.level.block.BigDripleafBlock ? ProtectedAction.USE_DRIPLEAF : null;
     }
 }

@@ -68,6 +68,14 @@ public final class FlagRules {
         return testBuild(set, cause, flag);
     }
 
+    /**
+     * Whether a wither may break a block by moving through it. It acts as a member of the regions
+     * it is in, so one from outside can not break into a region; wither-damage deny always stops it.
+     */
+    public static boolean testWither(ApplicableRegionSet set, RegionAssociable wither) {
+        return set.queryState(null, Flags.WITHER_DAMAGE) != State.DENY && testBuild(set, wither, Flags.BLOCK_BREAK);
+    }
+
     /** Pistons: pistons deny stops every piston; otherwise the piston must be able to build. */
     public static FlagDecision decidePiston(ApplicableRegionSet set, RegionAssociable piston) {
         if (set.queryState(null, Flags.PISTONS) == State.DENY) {

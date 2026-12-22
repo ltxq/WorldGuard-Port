@@ -54,7 +54,10 @@
     "FallingBlockMixin",
     "BlockSupportMixin",
     "EndDragonFightMixin",
-    "BlockItemMixin"
+    "BlockItemMixin",
+    "WitherBossMixin",
+    "TouchTriggerMixin",
+    "ProjectileHitMixin"
   ],
   "injectors": {
     "defaultRequire": 1

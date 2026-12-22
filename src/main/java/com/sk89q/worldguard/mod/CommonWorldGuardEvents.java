@@ -619,6 +619,45 @@ public class CommonWorldGuardEvents {
         return query.queryState(weLoc(level, pos), null, Flags.RAVAGER_RAVAGE) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
     }
 
+    /** Blocks a wither breaks with its body; its explosions are in ExplosionMixin. */
+    public static boolean canWitherBreak(Entity wither, Level level, BlockPos pos) {
+        if (WorldGuardModCommon.getAdapter() == null) return true;
+        com.sk89q.worldguard.config.WorldConfiguration wcfg = getWorldConfig(level);
+        if (wcfg.blockWitherBlockDamage || wcfg.blockWitherExplosions) return false;
+        RegionQuery query = getQuery();
+        return com.sk89q.worldguard.mod.flag.FlagRules.testWither(query.getApplicableRegions(weLoc(level, pos)),
+            new com.sk89q.worldguard.protection.association.RegionOverlapAssociation(
+                query.getApplicableRegions(weLoc(level, wither.blockPosition())).getRegions()));
+    }
+
+    /** The player behind an entity: themselves, the shooter of a projectile or the rider. */
+    @javax.annotation.Nullable
+    private static ServerPlayer responsiblePlayer(Entity entity) {
+        Entity cause = entity instanceof net.minecraft.world.entity.projectile.Projectile projectile
+            ? projectile.getOwner() : entity;
+        if (!(cause instanceof ServerPlayer) && cause != null) {
+            cause = cause.getFirstPassenger();
+        }
+        return cause instanceof ServerPlayer player ? player : null;
+    }
+
+    /** Whether entity may trigger the pressure plate, tripwire or button at pos by touching it. */
+    public static boolean canTrigger(Entity entity, Level level, BlockPos pos) {
+        ServerPlayer player = responsiblePlayer(entity);
+        return player == null || com.sk89q.worldguard.mod.flag.FlagGate.check(player, level, pos,
+            com.sk89q.worldguard.mod.flag.ProtectedAction.STEP_ON_BLOCK);
+    }
+
+    /** Whether a projectile may light, break or trigger the block it hit. */
+    public static boolean canProjectileAffect(net.minecraft.world.entity.projectile.Projectile projectile,
+                                              Level level, BlockPos pos, BlockState state) {
+        ServerPlayer player = responsiblePlayer(projectile);
+        if (player == null) return true;
+        com.sk89q.worldguard.mod.flag.ProtectedAction action =
+            com.sk89q.worldguard.mod.flag.BlockActions.projectileAction(state.getBlock(), projectile.isOnFire());
+        return action == null || com.sk89q.worldguard.mod.flag.FlagGate.check(player, level, pos, action);
+    }
+
     // --- FILTRADO DE COMANDOS ---
     public static boolean canExecuteCommand(ServerPlayer player, String command) {
         if (WorldGuardModCommon.getAdapter() == null) return true;
