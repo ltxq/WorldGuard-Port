@@ -44,6 +44,8 @@ Put these 3 files in the server's `mods/` folder:
 
 The main world is called `world` in commands, for example `/rg flag -w world __global__ pvp deny`.
 
+Each dimension has its own regions, config and permissions: `world`, `world_nether`, `world_the_end`, and `world_<mod>@<dimension>` for mod dimensions (since 1.6.2; before that every dimension shared the regions of the main world).
+
 ---
 
 ## Changes from the 1.21.1 port

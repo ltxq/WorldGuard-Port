@@ -56,6 +56,7 @@
 | `potion-splash` | BUILD ที่จุดที่ขวดแตก (เฉพาะผู้เล่นปา; คนนอกปาไม่ได้จนกว่าจะตั้ง `allow`) | `ThrownPotionMixin` |
 | `send-chat` | STATE ที่ผู้ส่ง | Fabric `ServerMessageEvents.ALLOW_CHAT_MESSAGE` |
 | `receive-chat` | STATE ที่ผู้รับ (ยกเว้นผู้ส่งเอง) | `PlayerListMixin` |
+| `entity-painting-destroy`, `entity-item-frame-destroy` | STATE — มอนสเตอร์ ลูกธนู/กระสุนของมอนสเตอร์ และระเบิดที่ไม่มีผู้เล่น (1.6.2) | `CommonWorldGuardEvents#canDamage` |
 | `sculk-growth` | **ยังไม่รองรับ** — การลามของ sculk ใน 1.20.1 อยู่หลายจุดใน `SculkSpreader` | — |
 
 หมายเหตุ: ตู้เพลง (jukebox) และชั้นหนังสือแกะสลักมี inventory ใน 1.20.1 จึงใช้กฎ `chest-access`

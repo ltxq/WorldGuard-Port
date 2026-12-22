@@ -151,21 +151,18 @@ public class ModPlayer implements LocalPlayer {
 
     @Override
     public WeatherType getPlayerWeather() {
-        WeatherType override = overrides().weather;
-        if (override != null) {
-            return override;
-        }
-        if (mcPlayer.level().isThundering()) {
-            return com.sk89q.worldedit.world.weather.WeatherTypes.THUNDER_STORM;
-        }
-        return mcPlayer.level().isRaining()
-            ? com.sk89q.worldedit.world.weather.WeatherTypes.RAIN
-            : com.sk89q.worldedit.world.weather.WeatherTypes.CLEAR;
+        // null without an override, like Bukkit: WeatherLockFlag puts this value back when the
+        // player leaves the region, so the world's weather here would stick as a new override.
+        return overrides().weather;
     }
 
     @Override
     public void setPlayerWeather(WeatherType weatherType) {
         overrides().weather = weatherType;
+        sendWeather(weatherType);
+    }
+
+    private void sendWeather(WeatherType weatherType) {
         boolean thunder = weatherType == com.sk89q.worldedit.world.weather.WeatherTypes.THUNDER_STORM;
         boolean rain = thunder || weatherType == com.sk89q.worldedit.world.weather.WeatherTypes.RAIN;
         sendWeather(rain, rain ? 1.0f : 0.0f, thunder ? 1.0f : 0.0f);
@@ -230,16 +227,22 @@ public class ModPlayer implements LocalPlayer {
     }
 
     /**
-     * The server sends every player the real world time each second, which wiped a time-lock
-     * after at most 20 ticks. Call once per second, after that broadcast, to put an active
-     * override back.
+     * The server sends every player the real world time each second and the real weather when it
+     * changes, which wiped time-lock and weather-lock. Call once per second, after that
+     * broadcast, to put active overrides back.
      */
     public static void resendOverrides(ServerPlayer player) {
         ClientOverrides o = OVERRIDES.get(player.getUUID());
-        if (o == null || (o.timeRelative && o.timeOffset == 0)) {
+        if (o == null) {
             return;
         }
-        new ModPlayer(player, null).sendTime(o);
+        WeatherType weather = o.weather;
+        if (weather != null) {
+            new ModPlayer(player, null).sendWeather(weather);
+        }
+        if (!o.timeRelative || o.timeOffset != 0) {
+            new ModPlayer(player, null).sendTime(o);
+        }
     }
 
     @Override

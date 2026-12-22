@@ -16,7 +16,8 @@ public abstract class EnderDragonMixin {
     @Redirect(method = "checkWalls", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/level/Level;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z"))
     private boolean worldguard$removeBlock(Level level, BlockPos pos, boolean isMoving) {
-        if (CommonWorldGuardEvents.isDenied(level, pos, Flags.ENDERDRAGON_BLOCK_DAMAGE)) {
+        if (CommonWorldGuardEvents.isBlockedByConfig(level, config -> config.blockEnderDragonBlockDamage)
+                || CommonWorldGuardEvents.isDenied(level, pos, Flags.ENDERDRAGON_BLOCK_DAMAGE)) {
             return false;
         }
         return level.removeBlock(pos, isMoving);

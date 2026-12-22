@@ -104,6 +104,12 @@ public class CommonWorldGuardEvents {
         return getQuery().queryState(weLoc(level, pos), (LocalPlayer) null, flag) == StateFlag.State.DENY;
     }
 
+    /** Whether a config.yml switch is on for this world; false while WorldGuard is not running. */
+    public static boolean isBlockedByConfig(Level level,
+            java.util.function.Predicate<com.sk89q.worldguard.config.WorldConfiguration> option) {
+        return WorldGuardModCommon.getAdapter() != null && !level.isClientSide() && option.test(getWorldConfig(level));
+    }
+
     /** Whether flag is deny for player where they stand, with them as subject (so -g groups apply). */
     public static boolean isDeniedFor(ServerPlayer player, StateFlag flag) {
         if (WorldGuardModCommon.getAdapter() == null || player.level().isClientSide()) return false;
@@ -165,6 +171,9 @@ public class CommonWorldGuardEvents {
         }
 
         boolean firework = source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.FireworkRocketEntity;
+        if (playerAttacker == null && !canMobDestroy(target, source)) {
+            return false;
+        }
         // Mob-vs-mob and environment damage to non-players needs no region work.
         if (!(target instanceof ServerPlayer) && playerAttacker == null && !firework) {
             return true;
@@ -212,6 +221,15 @@ public class CommonWorldGuardEvents {
                 return false;
             }
             if (source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD) && wcfg.disableVoidDamage) {
+                return false;
+            }
+
+            if (source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && wcfg.disableExplosionDamage) {
+                return false;
+            }
+            if (wcfg.disableContactDamage && (source.is(net.minecraft.world.damagesource.DamageTypes.CACTUS)
+                    || source.is(net.minecraft.world.damagesource.DamageTypes.SWEET_BERRY_BUSH)
+                    || source.is(net.minecraft.world.damagesource.DamageTypes.STALAGMITE))) {
                 return false;
             }
 
@@ -505,6 +523,27 @@ public class CommonWorldGuardEvents {
         if (getWorldConfig(level).disableEndermanGriefing) return false;
         RegionQuery query = getQuery();
         return query.queryState(weLoc(level, pos), null, Flags.ENDER_BUILD) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
+    }
+
+    /** Paintings, item frames and armor stands against mobs, their projectiles and explosions. */
+    private static boolean canMobDestroy(Entity target, DamageSource source) {
+        if (source.getEntity() == null && source.getDirectEntity() == null
+                && !source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) {
+            return true;
+        }
+        Level level = target.level();
+        if (target instanceof net.minecraft.world.entity.decoration.Painting) {
+            return !getWorldConfig(level).blockEntityPaintingDestroy
+                && !isDenied(level, target.blockPosition(), Flags.ENTITY_PAINTING_DESTROY);
+        }
+        if (target instanceof net.minecraft.world.entity.decoration.ItemFrame) {
+            return !getWorldConfig(level).blockEntityItemFrameDestroy
+                && !isDenied(level, target.blockPosition(), Flags.ENTITY_ITEM_FRAME_DESTROY);
+        }
+        if (target instanceof net.minecraft.world.entity.decoration.ArmorStand) {
+            return !getWorldConfig(level).blockEntityArmorStandDestroy;
+        }
+        return true;
     }
 
     // --- RASTRO DE NIEVE DE MUÑECO DE NIEVE ---

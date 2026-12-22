@@ -31,6 +31,31 @@ public abstract class ExplosionMixin {
     @Shadow @Nullable public abstract net.minecraft.world.entity.LivingEntity getIndirectSourceEntity();
     @Shadow @Nullable public abstract net.minecraft.world.entity.Entity getDirectSourceEntity();
 
+    /** ignition.block-tnt and mobs.block-*-explosions: no block damage, entity damage or knockback. */
+    @Inject(method = "explode", at = @At("HEAD"), cancellable = true)
+    private void worldguard$onExplode(CallbackInfo ci) {
+        net.minecraft.world.entity.Entity exploder = getDirectSourceEntity();
+        if (com.sk89q.worldguard.mod.CommonWorldGuardEvents.isBlockedByConfig(this.level,
+                config -> worldguard$isExplosionToggledOff(config, exploder))) {
+            ci.cancel();
+        }
+    }
+
+    @Unique
+    private static boolean worldguard$isExplosionToggledOff(com.sk89q.worldguard.config.WorldConfiguration wcfg, net.minecraft.world.entity.Entity exploder) {
+        if (exploder instanceof net.minecraft.world.entity.monster.Creeper) {
+            return wcfg.blockCreeperExplosions;
+        } else if (exploder instanceof net.minecraft.world.entity.projectile.WitherSkull) {
+            return wcfg.blockWitherSkullExplosions;
+        } else if (exploder instanceof net.minecraft.world.entity.boss.wither.WitherBoss) {
+            return wcfg.blockWitherExplosions;
+        } else if (exploder instanceof net.minecraft.world.entity.projectile.Fireball) {
+            return wcfg.blockFireballExplosions;
+        }
+        return (exploder instanceof net.minecraft.world.entity.item.PrimedTnt
+            || exploder instanceof net.minecraft.world.entity.vehicle.MinecartTNT) && wcfg.blockTNTExplosions;
+    }
+
     @Inject(method = "finalizeExplosion", at = @At("HEAD"))
     private void onFinalizeExplosion(boolean spawnParticles, CallbackInfo ci) {
         if (this.level.isClientSide() || this.toBlow.isEmpty()) return;

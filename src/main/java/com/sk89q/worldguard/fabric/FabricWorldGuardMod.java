@@ -63,6 +63,7 @@ public class FabricWorldGuardMod implements ModInitializer {
         // Separate phases make WorldGuard start after, and stop before, everything else.
         ServerLifecycleEvents.SERVER_STARTED.addPhaseOrdering(Event.DEFAULT_PHASE, AFTER_WORLDEDIT);
         ServerLifecycleEvents.SERVER_STARTED.register(AFTER_WORLDEDIT, server -> {
+            splitDimensions(server);
             WorldGuard.getInstance().setup();
             WorldGuardModCommon.setReady(true);
         });
@@ -109,6 +110,16 @@ public class FabricWorldGuardMod implements ModInitializer {
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
             com.sk89q.worldguard.mod.CommonWorldGuardEvents.forgetPlayer(handler.getPlayer().getUUID()));
 
+        // worldguard-core keeps a session for some minutes after a player leaves. Start it again on
+        // join (like Bukkit's session manager), or weather-lock/time-lock are not sent again to
+        // someone who comes back inside the region.
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            if (WorldGuardModCommon.getAdapter() != null) {
+                WorldGuard.getInstance().getPlatform().getSessionManager()
+                    .resetState(WorldGuardModCommon.getAdapter().adaptPlayer(handler.getPlayer()));
+            }
+        });
+
         // Registrar comandos en Brigadier (el árbol de comandos es común a Fabric/NeoForge)
         // send-chat: a player standing where the flag is deny cannot chat.
         net.fabricmc.fabric.api.message.v1.ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) ->
@@ -119,6 +130,30 @@ public class FabricWorldGuardMod implements ModInitializer {
             WorldGuardModCommon.registerAllCommands(dispatcher));
 
         LOGGER.info("WorldGuard for Fabric initialized.");
+    }
+
+    /** Before 1.6.2 all dimensions shared the main world's regions and config; see DimensionSplit. */
+    private static void splitDimensions(net.minecraft.server.MinecraftServer server) {
+        String mainWorld = FabricAdapter.adapt(server.overworld()).getName();
+        java.util.List<String> others = new java.util.ArrayList<>();
+        for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
+            if (level != server.overworld()) {
+                others.add(FabricAdapter.adapt(level).getName());
+            }
+        }
+        java.nio.file.Path worlds = java.nio.file.Path.of("config", "worldguard", "worlds");
+        try {
+            java.util.List<String> copied = com.sk89q.worldguard.mod.DimensionSplit.run(worlds, mainWorld, others);
+            if (!copied.isEmpty()) {
+                LOGGER.warn("Regions are now separate per dimension. The regions and settings of '{}' were copied to {}; "
+                    + "remove the ones you do not need there. With SQL storage nothing is copied: "
+                    + "regions of other dimensions have to be made again.", mainWorld, copied);
+            }
+        } catch (java.io.IOException e) {
+            // Going on would leave the other dimensions without their regions.
+            throw new java.io.UncheckedIOException("WorldGuard could not copy its data in " + worlds.toAbsolutePath()
+                + " to the other dimensions; check the folder's permissions and disk space", e);
+        }
     }
 
     private static void cancelWorldEditProgressTimer() {

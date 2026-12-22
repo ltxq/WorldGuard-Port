@@ -17,7 +17,8 @@ public abstract class LavaFluidMixin {
     @Redirect(method = "randomTick", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"))
     private boolean worldguard$placeFire(Level level, BlockPos pos, BlockState state) {
-        if (CommonWorldGuardEvents.isDenied(level, pos, Flags.LAVA_FIRE)) {
+        if (CommonWorldGuardEvents.isBlockedByConfig(level, config -> config.preventLavaFire)
+                || CommonWorldGuardEvents.isDenied(level, pos, Flags.LAVA_FIRE)) {
             return false;
         }
         return level.setBlockAndUpdate(pos, state);

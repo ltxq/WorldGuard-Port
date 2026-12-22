@@ -11,7 +11,14 @@ public class ModSessionManager extends AbstractSessionManager implements Runnabl
 
     @Override
     public void resetAllStates() {
-        resetState(null);
+        // resetState(null) threw a NullPointerException, so /wg flushstates never worked.
+        net.minecraft.server.MinecraftServer server = WorldGuardModCommon.getServer();
+        if (server == null || WorldGuardModCommon.getAdapter() == null) {
+            return;
+        }
+        for (net.minecraft.server.level.ServerPlayer player : server.getPlayerList().getPlayers()) {
+            resetState(WorldGuardModCommon.getAdapter().adaptPlayer(player));
+        }
     }
 
     @Override

@@ -94,6 +94,12 @@ public class ModWorldConfiguration extends YamlWorldConfiguration {
             log.log(Level.SEVERE, "Error reading configuration for world " + worldName + ": ", e);
         }
 
+        java.util.List<String> unsupported = UnsupportedOptions.find(this::getProperty);
+        if (!unsupported.isEmpty()) {
+            log.warning("(" + worldName + ") These options are set but do nothing in this mod yet: "
+                + String.join(", ", unsupported));
+        }
+
         boolean needParentSave = false;
 
         this.summaryOnStart = getBoolean("summary-on-start", true);
