@@ -48,6 +48,12 @@ public class CommonWorldGuardEvents {
     private static final Map<UUID, Long> worldguard$lastDenyMessage = new ConcurrentHashMap<>();
     private static final long DENY_MESSAGE_COOLDOWN_MS = 500;
 
+    /** Drop per-player state when a player leaves (the maps grew forever before). */
+    public static void forgetPlayer(UUID playerId) {
+        worldguard$lastDenyMessage.remove(playerId);
+        ModPlayer.forget(playerId);
+    }
+
     private static RegionQuery getQuery() {
         return WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery();
     }
@@ -445,7 +451,14 @@ public class CommonWorldGuardEvents {
                 || block instanceof net.minecraft.world.level.block.NetherWartBlock
                 || block instanceof net.minecraft.world.level.block.SweetBerryBushBlock
                 || block instanceof net.minecraft.world.level.block.CocoaBlock
-                || block instanceof net.minecraft.world.level.block.TorchflowerCropBlock) {
+                || block instanceof net.minecraft.world.level.block.TorchflowerCropBlock
+                || block instanceof net.minecraft.world.level.block.PitcherCropBlock
+                || block instanceof net.minecraft.world.level.block.SugarCaneBlock
+                || block instanceof net.minecraft.world.level.block.CactusBlock
+                || block instanceof net.minecraft.world.level.block.BambooStalkBlock
+                || block instanceof net.minecraft.world.level.block.BambooSaplingBlock
+                || block instanceof net.minecraft.world.level.block.ChorusFlowerBlock
+                || block instanceof net.minecraft.world.level.block.GrowingPlantHeadBlock) {
             return !wcfg.disableCropGrowth && query.queryState(loc, null, Flags.CROP_GROWTH) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
         }
 

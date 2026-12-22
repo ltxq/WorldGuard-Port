@@ -32,7 +32,12 @@ public class MinecraftProfileService implements ProfileService {
             }
         }
         
-        // Fallback: generar UUID offline de manera segura para evitar crasheos si el jugador no existe/está en caché
+        // Not in the server's user cache. On an online-mode server an invented offline UUID
+        // never matches the real player (and a typo would be added as a member silently),
+        // so report "not found" instead. Only offline-mode servers use name-based UUIDs.
+        if (server == null || server.usesAuthentication()) {
+            return null;
+        }
         UUID offlineUuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
         return new Profile(offlineUuid, name);
     }

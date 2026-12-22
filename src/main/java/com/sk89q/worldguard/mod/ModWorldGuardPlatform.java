@@ -66,18 +66,25 @@ public class ModWorldGuardPlatform implements WorldGuardPlatform {
 
     @Override
     public void broadcastNotification(String msg) {
-        if (WorldGuardModCommon.getServer() != null) {
-            WorldGuardModCommon.getServer().getPlayerList().getPlayers().forEach(player -> {
-                if (player.hasPermissions(2)) { // OP nivel 2
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(msg));
-                }
-            });
+        net.minecraft.server.MinecraftServer server = WorldGuardModCommon.getServer();
+        if (server == null || WorldGuardModCommon.getAdapter() == null) {
+            return;
         }
+        // Same audience as Bukkit WorldGuard: players with worldguard.notify (OPs pass it
+        // through op-permissions), plus the console log.
+        net.minecraft.network.chat.Component text = net.minecraft.network.chat.Component.literal(msg);
+        for (net.minecraft.server.level.ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (WorldGuardModCommon.getAdapter().adaptPlayer(player).hasPermission("worldguard.notify")) {
+                player.sendSystemMessage(text);
+            }
+        }
+        org.apache.logging.log4j.LogManager.getLogger("WorldGuard").info(msg);
     }
 
     @Override
     public void broadcastNotification(com.sk89q.worldedit.util.formatting.text.TextComponent msg) {
-        broadcastNotification(msg.toString());
+        // toString() printed the component object itself ("TextComponentImpl{...}").
+        broadcastNotification(com.sk89q.worldedit.util.formatting.WorldEditText.reduceToText(msg, java.util.Locale.ROOT));
     }
 
     @Override
@@ -106,6 +113,15 @@ public class ModWorldGuardPlatform implements WorldGuardPlatform {
 
     @Override
     public GameMode getDefaultGameMode() {
+        // The game-mode flag falls back to this when leaving a region; use the server's
+        // own default instead of assuming survival.
+        net.minecraft.server.MinecraftServer server = WorldGuardModCommon.getServer();
+        if (server != null) {
+            GameMode mode = GameModes.get(server.getDefaultGameType().getName());
+            if (mode != null) {
+                return mode;
+            }
+        }
         return GameModes.SURVIVAL;
     }
 
@@ -116,7 +132,33 @@ public class ModWorldGuardPlatform implements WorldGuardPlatform {
 
     @Override
     public void stackPlayerInventory(LocalPlayer player) {
-        // No-op
+        // /stack: merge partial stacks of the same item (same tags) in the main inventory,
+        // never above the item's own max stack size.
+        if (!(player instanceof ModPlayer modPlayer)) {
+            return;
+        }
+        net.minecraft.world.entity.player.Inventory inv = modPlayer.getMcPlayer().getInventory();
+        java.util.List<net.minecraft.world.item.ItemStack> items = inv.items;
+        for (int i = 0; i < items.size(); i++) {
+            net.minecraft.world.item.ItemStack target = items.get(i);
+            if (target.isEmpty() || !target.isStackable() || target.getCount() >= target.getMaxStackSize()) {
+                continue;
+            }
+            for (int j = i + 1; j < items.size() && target.getCount() < target.getMaxStackSize(); j++) {
+                net.minecraft.world.item.ItemStack other = items.get(j);
+                if (other.isEmpty() || !net.minecraft.world.item.ItemStack.isSameItemSameTags(target, other)) {
+                    continue;
+                }
+                int moved = Math.min(other.getCount(), target.getMaxStackSize() - target.getCount());
+                target.grow(moved);
+                other.shrink(moved);
+                if (other.isEmpty()) {
+                    items.set(j, net.minecraft.world.item.ItemStack.EMPTY);
+                }
+            }
+        }
+        inv.setChanged();
+        modPlayer.getMcPlayer().containerMenu.broadcastChanges();
     }
 
     @Override

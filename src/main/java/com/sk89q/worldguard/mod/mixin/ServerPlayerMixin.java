@@ -61,6 +61,11 @@ public abstract class ServerPlayerMixin {
         // Tick session
         session.tick(localPlayer);
 
+        // Vanilla re-sends the real world time every second; put a time-lock back after it.
+        if (player.server.getTickCount() % 20 == 0) {
+            com.sk89q.worldguard.mod.ModPlayer.resendOverrides(player);
+        }
+
         // Check if position changed
         if (Double.isNaN(worldguard$lastX) || worldguard$lastLevel == null || worldguard$lastLevel.getServer() != player.getServer()) {
             worldguard$lastX = player.getX();
@@ -85,7 +90,14 @@ public abstract class ServerPlayerMixin {
             );
 
             MoveType moveType = MoveType.MOVE;
-            if (player.isFallFlying()) {
+            double dx = player.getX() - worldguard$lastX;
+            double dy = player.getY() - worldguard$lastY;
+            double dz = player.getZ() - worldguard$lastZ;
+            if (changedLevel || dx * dx + dy * dy + dz * dz > 100.0) {
+                // A portal or more than 10 blocks in one tick (ender pearl, /tp, //jumpto...):
+                // a teleport, so exit-via-teleport and the core's teleport rules apply.
+                moveType = MoveType.TELEPORT;
+            } else if (player.isFallFlying()) {
                 moveType = MoveType.GLIDE;
             } else if (player.isSwimming()) {
                 moveType = MoveType.SWIM;

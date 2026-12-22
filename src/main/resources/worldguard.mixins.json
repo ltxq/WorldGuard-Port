@@ -37,7 +37,8 @@
     "EntityHurtMixin",
     "HangingEntityHurtMixin",
     "BigDripleafBlockInvoker",
-    "ArmorStandMixin"
+    "ArmorStandMixin",
+    "CropGrowthExtraMixin"
   ],
   "injectors": {
     "defaultRequire": 1

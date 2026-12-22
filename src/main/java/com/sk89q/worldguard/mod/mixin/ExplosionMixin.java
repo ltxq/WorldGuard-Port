@@ -33,6 +33,8 @@ public abstract class ExplosionMixin {
 
     @Inject(method = "finalizeExplosion", at = @At("HEAD"))
     private void onFinalizeExplosion(boolean spawnParticles, CallbackInfo ci) {
+        if (this.level.isClientSide() || this.toBlow.isEmpty()) return;
+        if (WorldGuardModCommon.getAdapter() == null) return;
         try {
             com.sk89q.worldedit.world.World world = WorldGuardModCommon.getAdapter().adaptWorld(this.level);
             RegionContainer container = WorldGuard.getInstance().getPlatform().getRegionContainer();
@@ -75,23 +77,26 @@ public abstract class ExplosionMixin {
                 return !com.sk89q.worldguard.mod.flag.FlagRules.testExplosion(query.getApplicableRegions(weLoc), cause, explosionFlag, finalPlayer != null);
             });
         } catch (Throwable t) {
-            t.printStackTrace();
+            // Fail closed: if the protection check breaks, destroy nothing rather than everything.
+            this.toBlow.clear();
+            org.apache.logging.log4j.LogManager.getLogger("WorldGuard")
+                .error("WorldGuard explosion check failed; blocks were not destroyed", t);
         }
     }
 
     @Unique
     private boolean worldguard$isBlockDamageToggledOff(com.sk89q.worldguard.config.WorldConfiguration wcfg, net.minecraft.world.entity.Entity exploder) {
-        if (wcfg.blockOtherExplosions) {
-            return true;
-        }
+        // block-other-explosions is for "other" explosions only (beds, anchors, crystals,
+        // modded sources); it used to switch off block damage from every explosion.
         if (exploder == null) {
-            return false;
+            return wcfg.blockOtherExplosions;
         }
         // instanceof, not class names: released jars run with intermediary names.
         if (exploder instanceof net.minecraft.world.entity.monster.Creeper) {
             return wcfg.blockCreeperBlockDamage;
-        } else if (exploder instanceof net.minecraft.world.entity.boss.wither.WitherBoss
-                || exploder instanceof net.minecraft.world.entity.projectile.WitherSkull) {
+        } else if (exploder instanceof net.minecraft.world.entity.projectile.WitherSkull) {
+            return wcfg.blockWitherSkullBlockDamage;
+        } else if (exploder instanceof net.minecraft.world.entity.boss.wither.WitherBoss) {
             return wcfg.blockWitherBlockDamage;
         } else if (exploder instanceof net.minecraft.world.entity.projectile.Fireball) {
             return wcfg.blockFireballBlockDamage;
@@ -99,7 +104,7 @@ public abstract class ExplosionMixin {
                 || exploder instanceof net.minecraft.world.entity.vehicle.MinecartTNT) {
             return wcfg.blockTNTBlockDamage;
         }
-        return false;
+        return wcfg.blockOtherExplosions;
     }
 
     @Unique

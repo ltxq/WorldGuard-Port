@@ -105,8 +105,24 @@ public class WorldGuardModCommon {
         adapter = a;
     }
 
+    /**
+     * The adapter, or null while WorldGuard is not set up (before SERVER_STARTED, or once
+     * stopping began). Every protection hook treats null as "do nothing", so this keeps them
+     * from reading config/regions that are not loaded yet (config was still null there).
+     */
     public static PlatformAdapter getAdapter() {
+        return ready ? adapter : null;
+    }
+
+    /** The adapter even while not set up; for code that runs during setup itself. */
+    public static PlatformAdapter getAdapterUnchecked() {
         return adapter;
+    }
+
+    private static volatile boolean ready = false;
+
+    public static void setReady(boolean value) {
+        ready = value;
     }
 
     public static void setServer(MinecraftServer s) {
@@ -223,14 +239,25 @@ public class WorldGuardModCommon {
         if (argsString == null || argsString.trim().isEmpty()) {
             return new String[0];
         }
+        // Split on whitespace; a word that starts with a double quote runs to the closing quote
+        // (so greeting messages can contain spaces). The old regex split a lone or unclosed
+        // quote into odd pieces.
         List<String> list = new ArrayList<>();
-        Matcher m = Pattern.compile("([^\"]\\S*|\"[^\"]*\")\\s*").matcher(argsString);
-        while (m.find()) {
-            String arg = m.group(1);
-            if (arg.startsWith("\"") && arg.endsWith("\"")) {
-                arg = arg.substring(1, arg.length() - 1);
+        int i = 0, n = argsString.length();
+        while (i < n) {
+            while (i < n && Character.isWhitespace(argsString.charAt(i))) i++;
+            if (i >= n) break;
+            if (argsString.charAt(i) == '"') {
+                int close = argsString.indexOf('"', i + 1);
+                if (close > i) {
+                    list.add(argsString.substring(i + 1, close));
+                    i = close + 1;
+                    continue;
+                }
             }
-            list.add(arg);
+            int start = i;
+            while (i < n && !Character.isWhitespace(argsString.charAt(i))) i++;
+            list.add(argsString.substring(start, i));
         }
         return list.toArray(new String[0]);
     }
