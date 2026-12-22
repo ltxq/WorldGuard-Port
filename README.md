@@ -77,6 +77,7 @@ Each dimension has its own regions, config and permissions: `world`, `world_neth
 - Flags that used to do nothing now work: `exp-drops`, `firework-damage`, `enderdragon-block-damage`, `lava-fire`, `coral-fade`, `frosted-ice-melt`, `use-dripleaf`, `enderpearl`, `chorus-fruit-teleport`, `potion-splash`, `send-chat`, `receive-chat`.
 - Better tab completion for flag values (`weather-lock` uses `thunder_storm`, `time-lock` uses tick numbers, works with `-w <world>` and `-g <group>`).
 - Which flag is checked where, and with which rule: [docs/flags.md](docs/flags.md) (in Thai).
+- Options of `config.yml` and the build permissions: [docs/config.md](docs/config.md) (in Thai).
 
 ### Bug fixes (1.6.0)
 - **Explosion and vehicle flags had no effect in the released jar**: the mod recognised creepers, TNT, withers, fireballs, minecarts and boats by their class names, which are different in a released Fabric jar. `creeper-explosion`, `tnt`, `vehicle-place` and the `block-*-block-damage` options therefore never applied. They now use type checks.

@@ -96,7 +96,7 @@ public class ModWorldConfiguration extends YamlWorldConfiguration {
 
         java.util.List<String> unsupported = UnsupportedOptions.find(this::getProperty);
         if (!unsupported.isEmpty()) {
-            log.warning("(" + worldName + ") These options are set but do nothing in this mod yet: "
+            log.warning("(" + worldName + ") These options are set but have no effect on Fabric 1.20.1: "
                 + String.join(", ", unsupported));
         }
 

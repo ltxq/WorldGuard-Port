@@ -29,6 +29,18 @@ public abstract class EntityMixin {
         }
     }
 
+    /** mobs.block-vehicle-entry: boats and minecarts do not pick up mobs. Loading saved passengers is forced. */
+    @Inject(method = "startRiding(Lnet/minecraft/world/entity/Entity;Z)Z", at = @At("HEAD"), cancellable = true)
+    private void worldguard$onStartRiding(Entity vehicle, boolean force, CallbackInfoReturnable<Boolean> cir) {
+        Entity self = (Entity) (Object) this;
+        if (!force && !(self instanceof net.minecraft.world.entity.player.Player)
+                && (vehicle instanceof net.minecraft.world.entity.vehicle.Boat
+                    || vehicle instanceof net.minecraft.world.entity.vehicle.AbstractMinecart)
+                && CommonWorldGuardEvents.isBlockedByConfig(self.level(), config -> config.blockEntityVehicleEntry)) {
+            cir.setReturnValue(false);
+        }
+    }
+
     // Impide que un jugador se baje de un vehículo dentro de una región donde no tendría
     // permiso de RIDE/INTERACT, igual que RegionProtectionListener#onVehicleExit en el
     // original ("Don't disembark here!"). Sin esto, el port dejaba desmontar en cualquier

@@ -10,19 +10,19 @@ import static org.junit.jupiter.api.Assertions.*;
 class UnsupportedOptionsTest {
 
     @Test
-    void reportsOptionsThatAreSwitchedOn() {
+    void reportsOnlyOptionsWithoutAnEffect() {
         Map<String, Object> config = Map.of(
-            "build-permission-nodes.enable", true,
+            "protection.remove-infinite-stacks", true,
             "dynamics.snow-fall-blocks", List.of("minecraft:stone"));
-        assertEquals(List.of("build-permission-nodes.enable", "dynamics.snow-fall-blocks"),
+        assertEquals(List.of("protection.remove-infinite-stacks"),
             UnsupportedOptions.find(config::get));
     }
 
     @Test
     void ignoresOptionsThatAreOffEmptyOrSupported() {
         Map<String, Object> config = Map.of(
-            "build-permission-nodes.enable", false,
-            "dynamics.snow-fall-blocks", List.of(),
+            "protection.remove-infinite-stacks", false,
+            "sniffer-egg.disable-player-trampling", List.of(),
             "player-damage.disable-fall-damage", true);
         assertEquals(List.of(), UnsupportedOptions.find(config::get));
     }

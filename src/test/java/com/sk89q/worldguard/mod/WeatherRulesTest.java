@@ -25,9 +25,16 @@ class WeatherRulesTest {
     }
 
     @Test
-    void alwaysOptionsWinOverDisable() {
-        assertTrue(WeatherRules.raining(false, true, false, true));
-        assertTrue(WeatherRules.raining(false, false, true, true), "thunder needs rain");
-        assertTrue(WeatherRules.thundering(false, true, true, true));
+    void alwaysOptionsStartTheWeather() {
+        assertTrue(WeatherRules.raining(false, true, false, false));
+        assertTrue(WeatherRules.raining(false, false, true, false), "thunder needs rain");
+        assertTrue(WeatherRules.thundering(false, true, false, false));
+    }
+
+    @Test
+    void disableOptionsWinLikeOnBukkit() {
+        assertFalse(WeatherRules.raining(true, true, true, true));
+        assertFalse(WeatherRules.thundering(true, true, true, false));
+        assertFalse(WeatherRules.thundering(true, true, false, true));
     }
 }

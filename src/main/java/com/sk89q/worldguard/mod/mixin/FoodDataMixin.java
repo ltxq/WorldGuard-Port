@@ -70,7 +70,7 @@ public abstract class FoodDataMixin {
             }
         }
 
-        if (healthRose && worldguard$queryState(localPlayer, Flags.HEALTH_REGEN) == StateFlag.State.DENY) {
+        if (healthRose && !com.sk89q.worldguard.mod.WorldOptions.canRegenerate(serverPlayer)) {
             player.setHealth(this.worldguard$healthBefore);
         }
     }

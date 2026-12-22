@@ -25,9 +25,30 @@ public class ModConfigurationManager extends YamlConfigurationManager {
         return new File("config/worldguard");
     }
 
+    private boolean writeTemplate;
+
     @Override
     public void copyDefaults() {
-        ensureFileExists(new File(getDataFolder(), "config.yml"));
+        File file = new File(getDataFolder(), "config.yml");
+        ensureFileExists(file);
+        writeTemplate = file.length() == 0;
+    }
+
+    /**
+     * Writes config.yml with every option and its default the first time. Reading the options of
+     * a world adds the defaults to the main config. A file that has content is left alone, because
+     * saving would drop the admin's own comments.
+     */
+    public void saveTemplate(World mainWorld) {
+        if (!writeTemplate) {
+            return;
+        }
+        writeTemplate = false;
+        get(mainWorld);
+        ConfigTemplate.addComments(getConfig());
+        if (!getConfig().save()) {
+            org.apache.logging.log4j.LogManager.getLogger("WorldGuard").warn("Could not write the default config.yml");
+        }
     }
 
     @Override
@@ -47,12 +68,7 @@ public class ModConfigurationManager extends YamlConfigurationManager {
     }
 
     /**
-     * Crea un archivo vacío si no existe (el equivalente mínimo a
-     * JavaPlugin#createDefaultConfiguration de Bukkit, que en el plugin original copia una
-     * plantilla comentada empaquetada en el jar). Este port no reempaqueta la plantilla
-     * original de EngineHub, así que el archivo arranca vacío; cada opción sigue funcionando
-     * con su valor por defecto (documentado en la documentación pública de WorldGuard, ya que
-     * las claves YAML son las mismas) hasta que el administrador la agregue a mano.
+     * Creates an empty file if there is none; {@link #saveTemplate} fills config.yml.
      */
     static void ensureFileExists(File file) {
         if (file.exists()) {

@@ -58,7 +58,9 @@ public abstract class ServerPlayerGameModeMixin {
             return;
         }
 
-        if (!FlagGate.check(this.player, this.level, pos, ProtectedAction.BLOCK_BREAK)) {
+        if (!com.sk89q.worldguard.mod.BuildPermissions.check(this.player, this.level, "block",
+                worldguard$blockId(this.level, pos), "remove")
+            || !FlagGate.check(this.player, this.level, pos, ProtectedAction.BLOCK_BREAK)) {
             cir.setReturnValue(false);
         }
     }
@@ -87,6 +89,11 @@ public abstract class ServerPlayerGameModeMixin {
                                       CallbackInfoReturnable<InteractionResult> cir) {
         if (WorldGuardModCommon.getAdapter() == null || stack.isEmpty()) return;
         net.minecraft.world.item.Item item = stack.getItem();
+        if (!worldguard$mayUseItem(player, level, stack)) {
+            player.containerMenu.sendAllDataToRemote();
+            cir.setReturnValue(InteractionResult.FAIL);
+            return;
+        }
         boolean emptyBucket = item == net.minecraft.world.item.Items.BUCKET;
         boolean filledBucket = item instanceof net.minecraft.world.item.BucketItem && !emptyBucket;
         boolean boat = item instanceof net.minecraft.world.item.BoatItem;
@@ -116,8 +123,13 @@ public abstract class ServerPlayerGameModeMixin {
             action = ProtectedAction.BLOCK_PLACE;      // lily pad goes on top of the water
             targets.add(hitPos.above());
         }
+        net.minecraft.resources.ResourceLocation itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+        boolean permitted = lilyPad || (emptyBucket
+            ? com.sk89q.worldguard.mod.BuildPermissions.check(player, level, "block", worldguard$blockId(level, hitPos), "remove")
+            : com.sk89q.worldguard.mod.BuildPermissions.check(player, level, boat ? "entity" : "block",
+                worldguard$placedId(itemId), "place"));
         for (BlockPos target : targets) {
-            if (!FlagGate.check(player, level, target, action)) {
+            if (!permitted || !FlagGate.check(player, level, target, action)) {
                 // The client may already show the result; send the real state back.
                 player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, target));
                 player.containerMenu.sendAllDataToRemote();
@@ -177,15 +189,26 @@ public abstract class ServerPlayerGameModeMixin {
         // on Bukkit: members may, non-members may not unless the specific flag is allow.
         // Vanilla skips the block's own use action when sneaking with an item in hand.
         boolean skipsBlockUse = player.isSecondaryUseActive() && !stack.isEmpty();
-        ProtectedAction useAction = skipsBlockUse ? null : worldguard$useAction(level, pos);
+        ProtectedAction useAction = skipsBlockUse ? null : com.sk89q.worldguard.mod.flag.BlockActions.useAction(level, pos);
+        boolean usesBlock = useAction != null;
         if (useAction == null && worldguard$changesClickedBlock(stack)) {
             useAction = ProtectedAction.INTERACT_BLOCK;
         }
         if (useAction != null) {
-            if (!FlagGate.check(player, level, pos, useAction)) {
+            if (!com.sk89q.worldguard.mod.BuildPermissions.check(player, level, "block", worldguard$blockId(level, pos), "interact")
+                || !FlagGate.check(player, level, pos, useAction)) {
                 cir.setReturnValue(InteractionResult.FAIL);
                 return;
             }
+        }
+
+        // build-permission-nodes for the item in hand; the block's own use was checked above and
+        // placing blocks is checked in BlockItemMixin.
+        if (!stack.isEmpty() && !usesBlock && !worldguard$mayUseOrPlace(player, level, stack)) {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(level, placePos));
+            player.containerMenu.sendAllDataToRemote();
+            cir.setReturnValue(InteractionResult.FAIL);
+            return;
         }
 
         // 2. Lighters: hard switch ignition.block-lighter (with override permission, like
@@ -252,56 +275,42 @@ public abstract class ServerPlayerGameModeMixin {
         }
     }
 
-    /**
-     * The protected action for right-clicking the block at pos, or null for a block that does
-     * nothing when used (so placing a block against it is only a placement).
-     */
     @org.spongepowered.asm.mixin.Unique
-    private static ProtectedAction worldguard$useAction(Level level, BlockPos pos) {
-        net.minecraft.world.level.block.Block block = level.getBlockState(pos).getBlock();
-        net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (blockEntity instanceof net.minecraft.world.Container
-            || blockEntity instanceof net.minecraft.world.MenuProvider
-            || block instanceof net.minecraft.world.level.block.EnderChestBlock) {
-            return ProtectedAction.USE_CONTAINER;
+    private static net.minecraft.resources.ResourceLocation worldguard$blockId(Level level, BlockPos pos) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock());
+    }
+
+    /** What a bucket or boat item places: water_bucket is water, oak_chest_boat is chest_boat. */
+    @org.spongepowered.asm.mixin.Unique
+    private static net.minecraft.resources.ResourceLocation worldguard$placedId(net.minecraft.resources.ResourceLocation item) {
+        String path = item.getPath();
+        if (path.endsWith("_bucket")) {
+            path = path.substring(0, path.length() - "_bucket".length());
+        } else if (path.endsWith("_chest_boat") || path.endsWith("_chest_raft")) {
+            path = "chest_boat";
+        } else if (path.endsWith("_boat") || path.endsWith("_raft")) {
+            path = "boat";
         }
-        if (block instanceof net.minecraft.world.level.block.BedBlock) return ProtectedAction.USE_BED;
-        if (block instanceof net.minecraft.world.level.block.RespawnAnchorBlock) return ProtectedAction.USE_RESPAWN_ANCHOR;
-        if (block instanceof net.minecraft.world.level.block.TntBlock) return ProtectedAction.USE_TNT;
-        if (block instanceof net.minecraft.world.level.block.AnvilBlock) return ProtectedAction.USE_ANVIL;
-        if (block instanceof net.minecraft.world.level.block.DoorBlock
-            || block instanceof net.minecraft.world.level.block.TrapDoorBlock
-            || block instanceof net.minecraft.world.level.block.FenceGateBlock
-            || block instanceof net.minecraft.world.level.block.LeverBlock
-            || block instanceof net.minecraft.world.level.block.ButtonBlock
-            || block instanceof net.minecraft.world.level.block.PressurePlateBlock) {
-            return ProtectedAction.USE_BLOCK;
-        }
-        if (block instanceof net.minecraft.world.level.block.RepeaterBlock
-            || block instanceof net.minecraft.world.level.block.ComparatorBlock
-            || block instanceof net.minecraft.world.level.block.NoteBlock
-            || block instanceof net.minecraft.world.level.block.CakeBlock
-            || block instanceof net.minecraft.world.level.block.CandleBlock
-            || block instanceof net.minecraft.world.level.block.CampfireBlock
-            || block instanceof net.minecraft.world.level.block.ComposterBlock
-            || block instanceof net.minecraft.world.level.block.CauldronBlock
-            || block instanceof net.minecraft.world.level.block.AbstractCauldronBlock
-            || block instanceof net.minecraft.world.level.block.FlowerPotBlock
-            || block instanceof net.minecraft.world.level.block.DaylightDetectorBlock
-            || block instanceof net.minecraft.world.level.block.BellBlock
-            || block instanceof net.minecraft.world.level.block.JukeboxBlock
-            || block instanceof net.minecraft.world.level.block.ChiseledBookShelfBlock
-            || block instanceof net.minecraft.world.level.block.DecoratedPotBlock
-            || block instanceof net.minecraft.world.level.block.SignBlock
-            || block instanceof net.minecraft.world.level.block.SweetBerryBushBlock
-            || block instanceof net.minecraft.world.level.block.CaveVinesBlock
-            || block instanceof net.minecraft.world.level.block.CaveVinesPlantBlock
-            || block instanceof net.minecraft.world.level.block.RedStoneWireBlock
-            || block instanceof net.minecraft.world.level.block.DragonEggBlock
-            || block instanceof net.minecraft.world.level.block.CandleCakeBlock) {
-            return ProtectedAction.INTERACT_BLOCK;
-        }
-        return null;
+        return new net.minecraft.resources.ResourceLocation(item.getNamespace(), path);
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private static boolean worldguard$mayUseItem(ServerPlayer player, Level level, ItemStack stack) {
+        return stack.getItem() instanceof net.minecraft.world.item.BlockItem
+            || com.sk89q.worldguard.mod.BuildPermissions.check(player, level, "item",
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()), "use");
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private static boolean worldguard$mayUseOrPlace(ServerPlayer player, Level level, ItemStack stack) {
+        net.minecraft.world.item.Item item = stack.getItem();
+        boolean placesEntity = item instanceof net.minecraft.world.item.HangingEntityItem
+            || item instanceof net.minecraft.world.item.ArmorStandItem
+            || item instanceof net.minecraft.world.item.EndCrystalItem
+            || item instanceof net.minecraft.world.item.MinecartItem;
+        return worldguard$mayUseItem(player, level, stack) && (!placesEntity
+            || com.sk89q.worldguard.mod.BuildPermissions.check(player, level, "entity",
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item), "place"));
     }
 
     /** Items that change the block they are used on (Bukkit fires a block use event for these). */

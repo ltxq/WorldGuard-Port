@@ -65,6 +65,10 @@ public class FabricWorldGuardMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(AFTER_WORLDEDIT, server -> {
             splitDimensions(server);
             WorldGuard.getInstance().setup();
+            if (WorldGuard.getInstance().getPlatform().getGlobalStateManager()
+                    instanceof com.sk89q.worldguard.mod.ModConfigurationManager config) {
+                config.saveTemplate(FabricAdapter.adapt(server.overworld()));
+            }
             WorldGuardModCommon.setReady(true);
         });
 

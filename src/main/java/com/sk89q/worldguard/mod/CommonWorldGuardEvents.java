@@ -82,20 +82,23 @@ public class CommonWorldGuardEvents {
      *                %what% dentro de un DENY_MESSAGE personalizado.
      */
     public static void tellDenyMessage(ServerPlayer player, com.sk89q.worldedit.util.Location loc, LocalPlayer localPlayer, String whatKey) {
-        if (player == null) return;
-
-        long now = System.currentTimeMillis();
-        UUID id = player.getUUID();
-        Long last = worldguard$lastDenyMessage.get(id);
-        if (last != null && now - last < DENY_MESSAGE_COOLDOWN_MS) {
-            return;
-        }
-        worldguard$lastDenyMessage.put(id, now);
+        if (player == null || !mayNotify(player)) return;
 
         String what = WorldGuardLang.get(player, "what." + whatKey);
         String custom = getQuery().queryValue(loc, localPlayer, Flags.DENY_MESSAGE);
         String msg = custom != null ? custom.replace("%what%", what) : WorldGuardLang.get(player, "deny.default", what);
         player.sendSystemMessage(Component.literal(msg));
+    }
+
+    /** False while the player got a deny message less than half a second ago. */
+    static boolean mayNotify(ServerPlayer player) {
+        long now = System.currentTimeMillis();
+        Long last = worldguard$lastDenyMessage.get(player.getUUID());
+        if (last != null && now - last < DENY_MESSAGE_COOLDOWN_MS) {
+            return false;
+        }
+        worldguard$lastDenyMessage.put(player.getUUID(), now);
+        return true;
     }
 
     /** Whether flag is explicitly deny at pos, with no player involved. */
@@ -140,7 +143,7 @@ public class CommonWorldGuardEvents {
         if (level.isClientSide()) return true;
 
         com.sk89q.worldguard.config.WorldConfiguration wcfg = getWorldConfig(level);
-        if (wcfg.disableFireSpread) {
+        if (wcfg.disableFireSpread || WorldOptions.isListed(wcfg.disableFireSpreadBlocks, level.getBlockState(pos))) {
             return false;
         }
 
@@ -174,6 +177,22 @@ public class CommonWorldGuardEvents {
         if (playerAttacker == null && !canMobDestroy(target, source)) {
             return false;
         }
+        // mobs.anti-wolf-dumbness: tamed wolves do not die from fire, falls, cactus and so on.
+        if (target instanceof net.minecraft.world.entity.animal.Wolf wolf && wolf.isTame()
+                && source.getEntity() == null && source.getDirectEntity() == null
+                && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && getWorldConfig(level).antiWolfDumbness) {
+            return false;
+        }
+        if (playerAttacker != null && playerAttacker != target) {
+            boolean destroys = target instanceof net.minecraft.world.entity.decoration.HangingEntity
+                || target instanceof net.minecraft.world.entity.vehicle.AbstractMinecart
+                || target instanceof net.minecraft.world.entity.vehicle.Boat;
+            if (!BuildPermissions.check(playerAttacker, level, "entity",
+                    BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()), destroys ? "remove" : "damage")) {
+                return false;
+            }
+        }
         // Mob-vs-mob and environment damage to non-players needs no region work.
         if (!(target instanceof ServerPlayer) && playerAttacker == null && !firework) {
             return true;
@@ -193,6 +212,10 @@ public class CommonWorldGuardEvents {
             LocalPlayer localDefender = WorldGuardModCommon.getAdapter().adaptPlayer(defender);
             Session session = WorldGuard.getInstance().getPlatform().getSessionManager().get(localDefender);
             if (session.isInvincible(localDefender)) {
+                if (attacker instanceof Mob mob && getWorldConfig(level).regionInvinciblityRemovesMobs
+                        && !(mob instanceof OwnableEntity pet && pet.getOwnerUUID() != null)) {
+                    mob.discard();
+                }
                 return false;
             }
 
@@ -201,6 +224,21 @@ public class CommonWorldGuardEvents {
             // tenía ningún efecto sobre disable-fall-damage/lava-damage/fire-damage/
             // lightning-damage/void-damage aunque ya se cargaban desde el archivo.
             com.sk89q.worldguard.config.WorldConfiguration wcfg = getWorldConfig(level);
+            if (source.is(net.minecraft.world.damagesource.DamageTypes.DROWN) && wcfg.pumpkinScuba) {
+                net.minecraft.world.item.ItemStack helmet = defender.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+                if (helmet.is(net.minecraft.world.item.Items.CARVED_PUMPKIN) || helmet.is(net.minecraft.world.item.Items.JACK_O_LANTERN)) {
+                    defender.setAirSupply(defender.getMaxAirSupply());
+                    return false;
+                }
+            }
+            if (source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && wcfg.teleportOnSuffocation) {
+                localDefender.findFreePosition();
+                return false;
+            }
+            if (source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD) && wcfg.teleportOnVoid
+                    && defender.getY() < level.getMinBuildHeight() && WorldOptions.rescueFromVoid(defender, wcfg.safeFallOnVoid)) {
+                return false;
+            }
             if (source.is(net.minecraft.world.damagesource.DamageTypes.FALL) && wcfg.disableFallDamage) {
                 return false;
             }
@@ -301,6 +339,10 @@ public class CommonWorldGuardEvents {
         if (level.isClientSide()) return InteractionResult.PASS;
 
         ServerPlayer serverPlayer = (ServerPlayer) player;
+        if (!BuildPermissions.check(serverPlayer, level, "entity",
+                BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()), "interact")) {
+            return InteractionResult.FAIL;
+        }
         boolean isRideable = target instanceof net.minecraft.world.entity.vehicle.Minecart
                 || target instanceof net.minecraft.world.entity.vehicle.Boat
                 || target instanceof net.minecraft.world.entity.Saddleable;
@@ -365,6 +407,13 @@ public class CommonWorldGuardEvents {
         }
 
         if (entity instanceof LightningBolt) {
+            BlockState struck = level.getBlockState(entity.blockPosition());
+            if (struck.isAir()) {
+                struck = level.getBlockState(entity.blockPosition().below());
+            }
+            if (WorldOptions.isListed(wcfg.disallowedLightningBlocks, struck)) {
+                return false;
+            }
             return query.queryState(loc, null, Flags.LIGHTNING) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
         }
 
@@ -428,7 +477,12 @@ public class CommonWorldGuardEvents {
 
     public static boolean canSnow(Level level, BlockPos pos) {
         if (WorldGuardModCommon.getAdapter() == null) return true;
-        if (getWorldConfig(level).disableSnowFormation) return false;
+        com.sk89q.worldguard.config.WorldConfiguration wcfg = getWorldConfig(level);
+        if (wcfg.disableSnowFormation) return false;
+        if (!wcfg.allowedSnowFallOver.isEmpty()
+                && !WorldOptions.isListed(wcfg.allowedSnowFallOver, level.getBlockState(pos.below()))) {
+            return false;
+        }
         RegionQuery query = getQuery();
         return query.queryState(weLoc(level, pos), null, Flags.SNOW_FALL) != com.sk89q.worldguard.protection.flags.StateFlag.State.DENY;
     }
@@ -509,7 +563,11 @@ public class CommonWorldGuardEvents {
         if (WorldGuardModCommon.getAdapter() == null) return true;
         com.sk89q.worldguard.config.WorldConfiguration wcfg = getWorldConfig(level);
         boolean disabledByToggle = trampler instanceof Player ? wcfg.disablePlayerCropTrampling : wcfg.disableCreatureCropTrampling;
-        if (disabledByToggle) return false;
+        return !disabledByToggle && isTramplingAllowed(trampler, level, pos);
+    }
+
+    /** trample-blocks: members only for players, allowed unless deny for everything else. */
+    static boolean isTramplingAllowed(Entity trampler, Level level, BlockPos pos) {
         if (trampler instanceof ServerPlayer player) {
             return FlagGate.check(player, level, pos, ProtectedAction.TRAMPLE_BLOCKS);
         }

@@ -57,7 +57,8 @@
 | `send-chat` | STATE ที่ผู้ส่ง | Fabric `ServerMessageEvents.ALLOW_CHAT_MESSAGE` |
 | `receive-chat` | STATE ที่ผู้รับ (ยกเว้นผู้ส่งเอง) | `PlayerListMixin` |
 | `entity-painting-destroy`, `entity-item-frame-destroy` | STATE — มอนสเตอร์ ลูกธนู/กระสุนของมอนสเตอร์ และระเบิดที่ไม่มีผู้เล่น (1.6.2) | `CommonWorldGuardEvents#canDamage` |
-| `sculk-growth` | **ยังไม่รองรับ** — การลามของ sculk ใน 1.20.1 อยู่หลายจุดใน `SculkSpreader` | — |
+| `sculk-growth` | STATE ที่บล็อกที่จะกลายเป็น sculk (1.6.3) | `SculkVeinBlockMixin`, `SculkVeinSpreaderMixin`, `SculkBlockMixin` |
+| `fire-spread` | STATE — ทั้งไฟที่เผาบล็อก และไฟที่ลามไปจุดใหม่ (จุดใหม่เพิ่มใน 1.6.3) | `FireBlockMixin` |
 
 หมายเหตุ: ตู้เพลง (jukebox) และชั้นหนังสือแกะสลักมี inventory ใน 1.20.1 จึงใช้กฎ `chest-access`
 ระเบิดที่ผู้เล่นเป็นต้นเหตุ: ต้องมีสิทธิ์ build และ flag ของชนิดระเบิด (`tnt`, `creeper-explosion` …) ต้องไม่ใช่ `deny`; `tnt` ตั้ง `allow` เพื่อให้คนนอกระเบิดได้

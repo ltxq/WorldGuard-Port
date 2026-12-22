@@ -9,6 +9,7 @@
   "what.item_drop": "drop items here",
   "what.command": "run that command in this region",
   "what.build": "build here",
+  "what.portal": "create a portal here",
   "what.break": "break blocks here",
   "what.interact": "interact here",
   "what.lighter": "use lighters here",

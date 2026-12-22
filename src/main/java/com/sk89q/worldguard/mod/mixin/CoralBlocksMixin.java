@@ -21,7 +21,8 @@ public abstract class CoralBlocksMixin {
 
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void worldguard$onTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random, CallbackInfo ci) {
-        if (CommonWorldGuardEvents.isDenied(level, pos, Flags.CORAL_FADE)) {
+        if (CommonWorldGuardEvents.isBlockedByConfig(level, config -> config.disableCoralBlockFade)
+                || CommonWorldGuardEvents.isDenied(level, pos, Flags.CORAL_FADE)) {
             ci.cancel();
         }
     }

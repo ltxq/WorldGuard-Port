@@ -44,4 +44,12 @@ public abstract class PlayerMixin {
             cir.setReturnValue(InteractionResult.FAIL);
         }
     }
+
+    /** Healing on peaceful difficulty; healing from food is in FoodDataMixin. */
+    @org.spongepowered.asm.mixin.injection.ModifyArg(method = "aiStep",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;heal(F)V"))
+    private float worldguard$peacefulHeal(float amount) {
+        return (Object) this instanceof net.minecraft.server.level.ServerPlayer player
+            && !com.sk89q.worldguard.mod.WorldOptions.canRegenerate(player) ? 0.0F : amount;
+    }
 }

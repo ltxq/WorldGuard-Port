@@ -38,7 +38,23 @@
     "HangingEntityHurtMixin",
     "BigDripleafBlockInvoker",
     "ArmorStandMixin",
-    "CropGrowthExtraMixin"
+    "CropGrowthExtraMixin",
+    "PortalForcerMixin",
+    "ServerPlayerDeathAndPortalMixin",
+    "BreakDoorGoalMixin",
+    "LightningBoltMixin",
+    "LightningTransformMixin",
+    "CreeperMixin",
+    "TurtleEggBlockMixin",
+    "SculkVeinBlockMixin",
+    "SculkVeinSpreaderMixin",
+    "SculkBlockMixin",
+    "ConduitBlockEntityMixin",
+    "SpongeBlockMixin",
+    "FallingBlockMixin",
+    "BlockSupportMixin",
+    "EndDragonFightMixin",
+    "BlockItemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

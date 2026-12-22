@@ -56,6 +56,20 @@ public final class FlagGate {
         return decision.allowed();
     }
 
+    /** The decision for player at pos as text, for /wg debug; sends no message to the player. */
+    public static String explain(ServerPlayer player, Level level, BlockPos pos, ProtectedAction action) {
+        LocalPlayer localPlayer = WorldGuardModCommon.getAdapter().adaptPlayer(player);
+        boolean bypass = WorldGuard.getInstance().getPlatform().getSessionManager().hasBypass(localPlayer, localPlayer.getWorld());
+        Location loc = location(level, pos);
+        ApplicableRegionSet set = WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery().getApplicableRegions(loc);
+        List<String> ids = new ArrayList<>();
+        for (ProtectedRegion region : set.getRegions()) {
+            ids.add(region.getId());
+        }
+        return FlagDebug.format(localPlayer.getName(), ((World) loc.getExtent()).getName(), pos.getX(), pos.getY(), pos.getZ(),
+            ids, FlagRules.decide(set, localPlayer, action, bypass));
+    }
+
     private static boolean run(@Nullable ServerPlayer player, @Nullable RegionAssociable subject, String actor,
                                Level level, BlockPos pos, ProtectedAction action, boolean bypass) {
         Location loc = location(level, pos);

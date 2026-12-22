@@ -1,7 +1,9 @@
 package com.sk89q.worldguard.mod.mixin;
 
+import com.sk89q.worldguard.mod.BuildPermissions;
 import com.sk89q.worldguard.mod.flag.FlagGate;
 import com.sk89q.worldguard.mod.flag.ProtectedAction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -21,7 +23,9 @@ public abstract class ArmorStandMixin {
     private void worldguard$onInteractAt(Player player, Vec3 vec, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
         ArmorStand self = (ArmorStand) (Object) this;
         if (player instanceof ServerPlayer serverPlayer
-                && !FlagGate.check(serverPlayer, self.level(), self.blockPosition(), ProtectedAction.INTERACT_ENTITY)) {
+                && !(BuildPermissions.check(serverPlayer, self.level(), "entity",
+                        BuiltInRegistries.ENTITY_TYPE.getKey(self.getType()), "interact")
+                    && FlagGate.check(serverPlayer, self.level(), self.blockPosition(), ProtectedAction.INTERACT_ENTITY))) {
             cir.setReturnValue(InteractionResult.FAIL);
         }
     }
